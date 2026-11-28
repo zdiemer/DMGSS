@@ -58,9 +58,10 @@ class ConverterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             source, output = Path(temp) / 'demo.bin', Path(temp) / 'demo.html'
             source.write_bytes(b'\x76')
-            command = [sys.executable, 'tools/convert.py', str(source), '--format', 'raw', '-o', str(output)]
+            command = [sys.executable, 'tools/convert.py', str(source), '--format', 'raw', '--display', 'background', '-o', str(output)]
             subprocess.run(command, check=True, capture_output=True)
             before = output.read_bytes()
+            self.assertIn(b'class="bg-view"', before)
             second = subprocess.run(command, capture_output=True)
             self.assertEqual(second.returncode, 2)
             self.assertEqual(output.read_bytes(), before)
@@ -99,6 +100,17 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(result['headers']['Cache-Control'], 'no-store')
         self.assertIn("script-src 'none'", result['headers']['Content-Security-Policy'])
 
+    def test_background_selection_survives_native_upload_and_reset(self):
+        body = self.multipart([('rom', b'\x76', 'view.bin'), ('format', b'raw', None),
+                               ('mode', b'portable', None), ('display', b'background', None),
+                               ('delivery', b'open', None)])
+        for response in (self.request(body, 'multipart/form-data; boundary=test-boundary'),
+                         self.request(self.reset_body(display='background'))):
+            self.assertEqual(response['status'], '200 OK')
+            self.assertIn(b'name="display" value="background"', response['body'])
+            self.assertIn(b'class="bg-view"', response['body'])
+            self.assertNotIn(b'<script', response['body'])
+
     def test_download_has_no_server_reset_dependency(self):
         result = self.request(self.reset_body(delivery='download'))
         self.assertEqual(result['status'], '200 OK')
@@ -108,7 +120,7 @@ class ServerTests(unittest.TestCase):
 
     def test_rejects_duplicate_and_malformed_fields(self):
         bodies = [self.reset_body() + b'&mode=automatic', self.reset_body(mode='bogus'),
-                  self.reset_body(payload='not base64!'), self.reset_body(delivery='bogus'),
+                  self.reset_body(payload='not base64!'), self.reset_body(delivery='bogus'), self.reset_body(display='bogus'),
                   self.reset_body() + b'&rom=x', self.reset_body() + b'&unknown=x']
         for body in bodies:
             with self.subTest(body=body[:30]):

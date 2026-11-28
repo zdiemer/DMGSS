@@ -1,7 +1,7 @@
 # ROM conversion
 
 [Open the loader](https://dmgss.zachd.duckdns.org/convert/) using the existing
-homelab login. Select a file, its layout and execution mode, then choose
+homelab login. Select a file, its layout, execution mode and display, then choose
 **Convert & run** or **Download HTML**. The original sample ROM linked in the
 loader exercises nested subroutines; after Run it halts at 53 instructions,
 with A=165 and SP=49216. It includes no Nintendo logo or boot ROM and is an
@@ -31,7 +31,7 @@ mind when sharing it. Use offline conversion if the ROM should never be uploaded
 Python 3.11+ is sufficient; the converter itself has no third-party dependencies:
 
 ```sh
-python3 tools/convert.py demo.gb -o demo.html
+python3 tools/convert.py demo.gb --display background -o demo.html
 python3 tools/convert.py demo.bin --format raw --mode automatic -o demo.html
 ```
 
@@ -44,6 +44,12 @@ server's Convert & run option in that situation.
 Modes: `portable` (default, up to 128 instructions), `automatic` (scroll-timeline
 continuation), `checkpoint` (user-clocked bit saves), and `streaming` (one instruction per scroll commit). The generated file contains the selected mode only. Convert again to
 choose another mode; fallback messages do not switch to an unrelated cartridge.
+
+Display: `registers` (default) or `background` (`--display background`). The
+background view decodes committed VRAM into 160×144 pixels using LCDC, SCX/SCY
+and BGP. It includes both maps and signed/unsigned tile addressing. It does not
+record scanlines or render window/sprites. Reset preserves the selected display. In Automatic and Streaming modes, pause
+to inspect the background; CPU progress remains visible while running.
 
 ## Current limits
 
@@ -69,14 +75,14 @@ choose another mode; fallback messages do not switch to an unrelated cartridge.
 - PC starts at 0100; CPU registers including SP start at zero. IF reads E0, SC reads 7E and
   TAC reads F8 initially because their unused bits read as one; IE and IME are zero. No boot ROM or
   post-boot state is synthesized. The CPU still supports 243 unprefixed and 256 CB-prefixed instructions, 8 KiB
-  of work RAM, 127 bytes of high RAM and 8 KiB of VRAM (one tile is displayed). DI/EI/RETI, software interrupt requests and the HALT bug are supported.
+  of work RAM, 127 bytes of high RAM and 8 KiB of VRAM (optional background memory view). DI/EI/RETI, software interrupt requests and the HALT bug are supported.
   The Machine inspector counts T-cycles modulo 65,536; bus timing is approximate and HALT idle
   clocks are excluded from that CPU-work counter. DIV/TIMA/TMA/TAC and timer
   interrupts, including HALT wakeup, are supported at M-cycle boundaries.
   Disconnected SB/SC transfers and a 16-byte serial output monitor are supported;
   a full byte needs multiple batches. Clock phase and bus-write timing remain approximate.
   LCDC starts off; STAT reads 84. LCDC/STAT/LY/LYC, VBlank and STAT requests
-  use fixed-duration scanlines, including HALT waits. Pixel rendering, LCD
+  use fixed-duration scanlines, including HALT waits. Scanline pixel capture, window, sprites, LCD
   startup quirks, STAT write glitches and VRAM/OAM bus restrictions are absent.
   Larger cartridge banking, cartridge RAM, full graphics, cable peers, joypad and audio are unimplemented. Unknown instructions and unmapped
   accesses trap. HALTED means the program halted, not that a game is compatible.

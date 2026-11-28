@@ -29,11 +29,11 @@ class MBC1Tests(unittest.TestCase):
         data=bytearray(random.Random(20).randbytes(131072))
         data[0x143]=0;data[0x147:0x14A]=bytes([1,2,0])
         reset=urlencode({'payload':base64.urlsafe_b64encode(data).decode(),'name':'x'*80,
-                         'format':'gb','mode':'checkpoint','delivery':'open'}).encode()
+                         'format':'gb','mode':'checkpoint','display':'background','delivery':'open'}).encode()
         self.assertLess(len(reset),MAX_REQUEST)
         for mode,limit in [('portable',40),('automatic',52),('checkpoint',160)]:
             with self.subTest(mode=mode):
-                page=convert(data,'max.gb','gb',mode,online=True)
+                page=convert(data,'max.gb','gb',mode,online=True,display='background')
                 self.assertLess(len(page.encode()),limit*1024*1024)
                 self.assertNotIn('<script',page)
                 self.assertNotIn('TEST PASSED',page)

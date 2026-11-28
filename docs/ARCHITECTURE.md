@@ -45,7 +45,7 @@ A separate embedded ROM writes all 16 bytes of an original 8×8 tile, then HALTs
 Each pixel reads the corresponding low/high bitplane bits directly from VRAM:
 `shade = bit(low, 7-x) + 2 * bit(high, 7-x)`. CSS selects one of four LCD shades.
 The renderer is a magnified tile viewer, not a full 160×144 PPU: tile maps,
-sprites, scrolling, DMA and pixel rendering are still absent. LCD registers
+sprites, DMA and scanline pixel capture are still absent. LCD registers
 and a fixed-duration scanline timing model are implemented.
 Switching cartridges is normal HTML navigation; no runtime ROM parsing is used.
 
@@ -105,7 +105,7 @@ validation of the new checkpoint mode below.
 ## Manual checkpoints (build 05)
 
 `/checkpoint/` feeds the same 128-stage arithmetic CPU from one of two reusable
-native HTML checkbox banks. Each bank stores 132,522 bits, including CPU registers,
+native HTML checkbox banks. Each bank stores 132,538 bits, including CPU registers,
 bookkeeping, peripheral state and 16,511 bytes of RAM/VRAM/HRAM. A commit checkbox selects the source bank.
 No DOM nodes are appended: every run uses the same inputs and CPU stages.
 
@@ -132,7 +132,7 @@ without raising the stage budget or precomputing a ROM execution trace.
 
 This is not automatic state capture: one tap/key activation is needed per
 changed bit, plus commit. The counter demo usually takes a few saves per batch;
-a program rewriting most of memory can require up to 132,522. Visually hidden storage
+a program rewriting most of memory can require up to 132,538. Visually hidden storage
 inputs hold their native checked state.
 There is no disk persistence. Reset/reload restores both banks to their defaults;
 pause keeps a partial copy and displays the last committed source state.
@@ -160,8 +160,8 @@ using touch input; current WebKit and Chromium receive the full regression suite
 with CSS scroll snapping and scroll-driven animations. No click sequence, script,
 server request or precomputed ROM trace clocks the machine after Run.
 
-There are two banks of 8,313 scroll cells plus one commit cell (16,627 total),
-covering 8,376 CPU, memory and peripheral fields. Adjacent physical RAM bytes
+There are two banks of 8,315 scroll cells plus one commit cell (16,631 total),
+covering 8,378 CPU, memory and peripheral fields. Adjacent physical RAM bytes
 share one 16-bit cell; CPU reads and writes remain byte-addressed. Each cell's native vertical scroll offset stores an integer. A marker
 is positioned at the desired value in pixels; mandatory scroll snapping moves
 the offset to it after layout. A named scroll timeline reads the offset into a
@@ -765,7 +765,7 @@ Both use the page-first decoder and the same 256 typed write slots. Two-byte
 accesses validate both addresses before either lane commits, including the
 9FFF/A000 boundary. Only the first tile's 16 bytes are decoded for the viewer.
 
-Automatic mode has 16,627 cells, with 64 words per reader. Packed WRAM/VRAM
+Automatic mode has 16,631 cells, with 64 words per reader. Packed WRAM/VRAM
 reserve offset zero for a cell that has never activated. Offsets 1..65,536
 encode one plus the word's difference from its initial value modulo 65,536.
 Once either bank has a nonzero offset, both cells remain laid out permanently,
@@ -778,7 +778,7 @@ active; no extra cells or inherited fields are needed. The copy target preserves
 activation, and readiness checks the complete encoded offset before committing.
 Regression tests leave execution unobserved for two minutes before checking
 rewritten RAM and post-HALT retention with both zero and nonzero initial words.
-Manual mode has 132,522 bits per bank (265,046 inputs including power/commit).
+Manual mode has 132,538 bits per bank (265,078 inputs including power/commit).
 Reader groups of 64 and comparison groups of 256 keep the complete document
 below the browser's nesting limit. Readers seed next-state fields directly without retaining a second source alias
 for every word. Bank phase is non-inheriting; the named checkpoint-bank ancestor
@@ -788,3 +788,41 @@ The user still saves every changed bit through native controls.
 The original VRAM lab writes the last 16 bytes, completes the first 128 steps,
 then reads them back into the tile viewer. It finishes at instruction 212.
 Compatible mode leaves the viewer empty at the first batch boundary.
+
+## Background memory view (build 0.24)
+
+SCY (FF42) and SCX (FF43) are normal retained byte registers, initially zero.
+The optional 160×144 view samples committed VRAM and register state. It uses
+399 tile slots (21×19, including clipped edges) rather than one DOM node per
+pixel. Each slot selects a map page and word, decodes its byte, selects one of
+384 physical tiles, and draws eight CSS gradients from the two bitplanes.
+Three elements per tile bound the DOM size. The view resets CPU-only inherited
+properties at its boundary and reuses the CPU’s non-inheriting integer slots
+locally to materialize shades before gradient evaluation.
+The converter encodes data only; all map lookup and pixel decoding run in CSS.
+
+LCDC selects 9800/9C00 maps and unsigned 8000 or signed 9000 tile addressing.
+SCX/SCY wrap the 256×256 background; low bits offset the visible tile grid. BGP
+maps color IDs to shades. LCD-off and BG-disabled blank independently of BGP.
+This is a memory inspector, not a frame latch: window, sprites, raster effects,
+startup delays and bus restrictions are not modeled by the view.
+
+Grouped queries keep lookup tables small. The typed tile-index query uses
+`calc()` normalization; Chromium otherwise missed computed signed-mode indices
+above 256 despite displaying the expected integer in computed style.
+
+Tests compare every pixel in ten independent 160×144 screenshots against
+[Pan Docs tile data](https://gbdev.io/pandocs/Tile_Data.html),
+[tile maps](https://gbdev.io/pandocs/Tile_Maps.html) and
+[scrolling](https://gbdev.io/pandocs/Scrolling.html). Original CPU fixtures cover
+scroll-register reads, writes, wrap and adjacent word/fetch lanes. A drawing ROM
+checks continuation and retention in every mode; converter checks cover native
+upload, offline execution and reset. These are component checks, not game or
+whole graphics-ROM passes.
+
+Automatic and Streaming display the background only while paused; running
+shows CPU progress and a pause prompt. Continuous LCD idle batches with the
+full live view exceeded WebKit’s 6 GiB browser cap, even with reduced DOM and
+materialized shades. Compatible and Manual show their stable committed view.
+This display gating never hides storage cells or changes CPU/peripheral clocks.
+Continuous background updates remain a performance milestone.

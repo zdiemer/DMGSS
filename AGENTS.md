@@ -47,7 +47,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   forms validate writability even for no-op results. Truncated prefixes trap.
 - Instruction fetch uses mapped ROM/RAM and validates every required byte.
   FF is RST 38, never a substitute for an unmapped fetch. HRAM ends at FFFE;
-  Serial registers FF01–FF02, timer registers FF04–FF07, IF (FF0F), IE (FFFF) and LCDC/STAT/LY/LYC plus BGP (FF47) are mapped; other I/O traps.
+  Serial registers FF01–FF02, timer registers FF04–FF07, IF (FF0F), IE (FFFF) and LCDC/STAT/SCY/SCX/LY/LYC plus BGP (FF47) are mapped; other I/O traps.
 - EI takes effect after the following retired instruction; DI cancels the delay,
   RETI enables immediately, and interrupt entry clears IME/delay. Preserve both
   latches and the HALT bug across banks. Pending low IE/IF bits wake HALT even
@@ -120,7 +120,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
   preserve upstream expectations and separate full-map retention tests.
-- Automatic mode has 16,627 scroll cells and grouped, non-inheriting raw timeline
+- Automatic mode has 16,631 scroll cells and grouped, non-inheriting raw timeline
   readers. Disable snapping on the source bank and whenever copying is disabled.
   WRAM/VRAM offset zero means never activated; 1..65,536 encode the word relative
   to its initial value. Once either bank activates a word, never hide its cells
@@ -131,7 +131,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   separate; peripheral fields are never paired.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
-  immutability during every bit save, and the 132,522-bit complete-bank check.
+  immutability during every bit save, and the 132,538-bit complete-bank check.
   Avoid inheriting unevaluated bit sums or thousands of raw animation values.
 - Browser memory is a release constraint: run full-map probes in an isolated
   browser process/container with a hard memory limit, not beside the workspace
@@ -181,7 +181,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   80/172/204 dots; VBlank is lines 144–153. LY becomes zero at dot 4 of line 153
   without leaving mode 1. LCD enable starts immediately at line 0/mode 2;
   disable resets phase. LCDC starts off and STAT reads 84. These are documented
-  approximations: no pixels, mode-3 stalls, startup quirks, STAT-write glitch,
+  approximations: no scanline pixel capture, mode-3 stalls, startup quirks, STAT-write glitch,
   special mode-2 VBlank request or VRAM/OAM access restrictions yet.
 - STAT requests only on a rising edge of its ORed enabled sources. Preserve
   that latch across every bank; clearing IF while it stays high cannot retrigger.
@@ -207,3 +207,12 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   native saves and commits. Readers seed next-state fields directly; avoid an
   extra inherited source alias per word. Bank phase stays local to its named
   container and the checkpoint UI.
+
+- Background view is combinational committed memory, not a scanline capture.
+  Keep both maps, signed tile data, SCX/SCY wrap, BGP and LCD/BG blanking covered
+  by pixel comparisons. Preserve the typed tile-index calc() query normalization.
+  Window, sprites and raster effects remain unsupported. Converter display
+  selection must survive native reset and work offline without runtime requests.
+- Automatic/Streaming background views render while paused; running shows CPU
+  progress. Live background updates during LCD idle exceeded WebKit’s 6 GiB cap.
+  Keep display gating separate from retained storage and CPU/peripheral clocks.

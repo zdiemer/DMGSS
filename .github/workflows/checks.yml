@@ -21,9 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         project: [desktop, chromium-mobile, webkit-mobile]
-        suite: [compute, automatic, checkpoint, integration]
+        suite: [compute, automatic, checkpoint, integration, background]
         shard: [1, 2, 3, 4]
         exclude:
+          - {suite: background, shard: 2}
+          - {suite: background, shard: 3}
+          - {suite: background, shard: 4}
           - {suite: automatic, shard: 3}
           - {suite: automatic, shard: 4}
           - {suite: checkpoint, shard: 3}
@@ -42,9 +45,12 @@ jobs:
           - suite: checkpoint
             total_shards: 2
             file_filter: '(^|/)checkpoint\.spec\.js$'
+          - suite: background
+            total_shards: 1
+            file_filter: '(^|/)background\.spec\.js$'
           - suite: integration
             total_shards: 4
-            file_filter: '(^|/)(?!(cpu|conformance|portable|automatic|checkpoint)\.spec\.js$)[^/]+\.spec\.js$'
+            file_filter: '(^|/)(?!(cpu|conformance|portable|automatic|checkpoint|background)\.spec\.js$)[^/]+\.spec\.js$'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

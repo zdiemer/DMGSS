@@ -16,6 +16,8 @@ from timers import timer_rom
 from lcd_lab import lcd_rom, boundary_rom as lcd_boundary, boundary_seed as lcd_seed, blocked_rom as lcd_blocked, blocked_seed as lcd_blocked_seed
 from palette_lab import palette_rom
 from video_memory import video_rom
+from background_lab import background_rom
+from background import install as install_background
 from serial_io import monitor_html
 from serial_lab import serial_rom, boundary_rom as serial_boundary, boundary_seed as serial_seed
 from rom import ROM
@@ -49,7 +51,7 @@ def build(rom=None, out=None, tile=False, bounded=False, stack=False, alu=False,
     if video:
         html = html.replace('VRAM / TILE 00', 'VRAM / THE LAST PAGE')
         html = html.replace('TILE READY', 'VRAM READY')
-        html = html.replace('</aside>', '<p class="video-note">The ROM stores a tile at 9FF0–9FFF, then copies it into the viewer after the first checkpoint. Use automatic continuation or save a manual checkpoint to reveal it. Compatible mode stops with the tile still on the last page. All 8 KiB of VRAM are retained; LCD access restrictions and background rendering are not implemented yet.</p></aside>')
+        html = html.replace('</aside>', '<p class="video-note">The ROM stores a tile at 9FF0–9FFF, then copies it into the viewer after the first checkpoint. Use automatic continuation or save a manual checkpoint to reveal it. Compatible mode stops with the tile still on the last page. All 8 KiB of VRAM are retained; LCD access restrictions are not implemented yet. Select Background for the 160×144 memory view.</p></aside>')
     if palette:
         html = html.replace('VRAM / TILE 00', 'BGP / SAME TILE, NEW COLORS')
         html = html.replace('TILE READY', 'PALETTE READY')
@@ -80,7 +82,7 @@ def build(rom=None, out=None, tile=False, bounded=False, stack=False, alu=False,
         html = html.replace('</head>', '<link rel="stylesheet" href="portable.css"></head>')
         html = html.replace('POWER ON', 'RUN').replace('POWER OFF', 'RESET VIEW').replace('class="start">POWER', 'class="start">RUN / RESET')
         html = html.replace('STREAMING MODE / TILE MEMORY', 'COMPATIBLE MODE / 128 STEPS')
-        html = html.replace('href="/"', 'href="/portable/"').replace('href="/tile/"', 'href="/portable/tile/"').replace('href="/stack/"', 'href="/portable/stack/"').replace('href="/alu/"', 'href="/portable/alu/"').replace('href="/bits/"', 'href="/portable/bits/"').replace('href="/high/"', 'href="/portable/high/"').replace('href="/interrupts/"', 'href="/portable/interrupts/"').replace('href="/timers/"', 'href="/portable/timers/"').replace('href="/serial/"', 'href="/portable/serial/"').replace('href="/lcd/"', 'href="/portable/lcd/"').replace('href="/palette/"', 'href="/portable/palette/"').replace('href="/video/"', 'href="/portable/video/"')
+        html = html.replace('href="/"', 'href="/portable/"').replace('href="/tile/"', 'href="/portable/tile/"').replace('href="/stack/"', 'href="/portable/stack/"').replace('href="/alu/"', 'href="/portable/alu/"').replace('href="/bits/"', 'href="/portable/bits/"').replace('href="/high/"', 'href="/portable/high/"').replace('href="/interrupts/"', 'href="/portable/interrupts/"').replace('href="/timers/"', 'href="/portable/timers/"').replace('href="/serial/"', 'href="/portable/serial/"').replace('href="/lcd/"', 'href="/portable/lcd/"').replace('href="/palette/"', 'href="/portable/palette/"').replace('href="/video/"', 'href="/portable/video/"').replace('href="/background/"', 'href="/portable/background/"')
         html = html.replace('<a href="/portable/">Switch to compatible mode</a>', '<a href="/">Switch to streaming mode</a>')
         html = html.replace('>RUNNING<', '>STEP LIMIT<').replace('CPU WRITING VRAM', '128-STEP LIMIT')
         html = html.replace('Testing CSS state storage…', 'Evaluating CSS stages…')
@@ -132,6 +134,7 @@ def build_checkpoint(rom, out, tile=False, cartridge="counter", initial=None):
     html = html.replace('href="/portable/lcd/"', 'href="/checkpoint/lcd/"')
     html = html.replace('href="/portable/palette/"', 'href="/checkpoint/palette/"')
     html = html.replace('href="/portable/video/"', 'href="/checkpoint/video/"')
+    html = html.replace('href="/portable/background/"', 'href="/checkpoint/background/"')
     active = '/checkpoint/video/' if cartridge == 'video' else '/checkpoint/palette/' if cartridge == 'palette' else '/checkpoint/lcd/' if cartridge == 'lcd' else '/checkpoint/serial/' if cartridge == 'serial' else '/checkpoint/timers/' if cartridge == 'timers' else '/checkpoint/interrupts/' if cartridge == 'interrupts' else '/checkpoint/high/' if cartridge == 'high' else '/checkpoint/bits/' if cartridge == 'bits' else '/checkpoint/alu/' if cartridge == 'alu' else '/checkpoint/stack/' if cartridge == 'stack' else '/checkpoint/tile/' if tile else '/checkpoint/diagnostic/' if cartridge == 'diagnostic' else '/checkpoint/'
     html = current_cartridge(html, active)
     if cartridge == 'counter' and not tile:
@@ -178,6 +181,7 @@ def build_automatic(rom, out, tile=False, cartridge="counter", initial=None, str
     html = html.replace('href="/portable/lcd/"', 'href="/automatic/lcd/"')
     html = html.replace('href="/portable/palette/"', 'href="/automatic/palette/"')
     html = html.replace('href="/portable/video/"', 'href="/automatic/video/"')
+    html = html.replace('href="/portable/background/"', 'href="/automatic/background/"')
     active = '/automatic/video/' if cartridge == 'video' else '/automatic/palette/' if cartridge == 'palette' else '/automatic/lcd/' if cartridge == 'lcd' else '/automatic/serial/' if cartridge == 'serial' else '/automatic/timers/' if cartridge == 'timers' else '/automatic/interrupts/' if cartridge == 'interrupts' else '/automatic/high/' if cartridge == 'high' else '/automatic/bits/' if cartridge == 'bits' else '/automatic/alu/' if cartridge == 'alu' else '/automatic/stack/' if cartridge == 'stack' else '/automatic/tile/' if tile else '/automatic/diagnostic/' if cartridge == 'diagnostic' else '/automatic/'
     html = current_cartridge(html, active)
     if cartridge == 'counter' and not tile:
@@ -203,6 +207,25 @@ def build_automatic(rom, out, tile=False, cartridge="counter", initial=None, str
         shell += '\nbody[data-automatic][data-engine="streaming"] {--automatic-style:0;}\n@supports (width:if(style(--x:1):1px;else:2px)) {body[data-automatic][data-engine="streaming"] {--automatic-style:1;}}\n'
         (out / 'style.css').write_text(shell)
     (out / 'index.html').write_text(html)
+
+
+def build_background(out, mode, initial=None, rom=None):
+    program = background_rom() if rom is None else rom
+    if mode == 'checkpoint':
+        build_checkpoint(program, out, tile=True, initial=initial, cartridge='background')
+    elif mode in ('automatic','streaming'):
+        build_automatic(program, out, tile=True, initial=initial, cartridge='background', streaming=mode=='streaming')
+    else:
+        build(program, out, tile=True, bounded=True, initial=initial)
+    install_background(out)
+    document = (out / 'index.html').read_text()
+    prefix = '' if mode=='streaming' else '/' + mode
+    document = current_cartridge(document, prefix + '/background/')
+    document = document.replace('Counter cartridge repeatedly increments RAM C000. CPU check tests arithmetic, branches and RAM.', 'Background cartridge writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
+    document = document.replace('Counter cartridge: repeatedly increments RAM C000, wrapping at 255. CPU check runs the original diagnostic.', 'Background cartridge: writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
+    document = document.replace('Embedded diagnostic: loads, arithmetic, branches and RAM.', 'Background cartridge: writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
+    document = document.replace('</aside>', '<p class="background-note">Background memory view: 160×144 pixels from the selected tile map, tile data, SCX/SCY and BGP. The original ROM draws CSS, then scrolls across both map edges after the first 128 instructions. In Automatic and Streaming modes, pause to view it. This view uses committed memory; it does not capture scanlines. Window, sprites and mid-frame effects are not rendered.</p></aside>')
+    (out / 'index.html').write_text(document)
 
 
 if __name__ == '__main__':
@@ -255,7 +278,11 @@ if __name__ == '__main__':
     build(video_rom(), ROOT / 'dist/portable/video', tile=True, bounded=True, video=True)
     build_checkpoint(video_rom(), ROOT / 'dist/checkpoint/video', tile=True, cartridge='video')
     build_automatic(video_rom(), ROOT / 'dist/automatic/video', tile=True, cartridge='video')
+    for mode in ('portable','automatic','checkpoint','streaming'):
+        build_background(ROOT / 'dist' / ('' if mode=='streaming' else mode) / 'background', mode)
     if args.fixtures:
+        import background_fixtures
+        background_fixtures.build(ROOT / 'dist/tests/background')
         import video_fixtures
         video_fixtures.build(ROOT / 'dist/tests/video', build_automatic)
         import palette_fixtures

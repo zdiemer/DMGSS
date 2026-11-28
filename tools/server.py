@@ -111,7 +111,7 @@ def application(environ, start_response):
             return respond('403 Forbidden', form_page('Submit from this site’s upload form.'))
         try:
             fields, filename = fields_from_request(environ)
-            if set(fields) - {'rom', 'payload', 'name', 'format', 'mode', 'delivery'}:
+            if set(fields) - {'rom', 'payload', 'name', 'format', 'mode', 'display', 'delivery'}:
                 raise ConversionError('Unexpected form field.')
             if ('rom' in fields) == ('payload' in fields):
                 raise ConversionError('Choose one ROM file.')
@@ -124,10 +124,11 @@ def application(environ, start_response):
                 raise ConversionError('Choose a non-empty ROM file.')
             format = fields.get('format', b'gb').decode('ascii')
             mode = fields.get('mode', b'portable').decode('ascii')
+            display = fields.get('display', b'registers').decode('ascii')
             delivery = fields.get('delivery', b'open').decode('ascii')
             if delivery not in ('open', 'download'):
                 raise ConversionError('Choose Convert & run or Download HTML.')
-            page = convert(data, filename, format, mode, online=delivery == 'open')
+            page = convert(data, filename, format, mode, online=delivery == 'open', display=display)
         except (ConversionError, UnicodeError, binascii.Error) as error:
             message = str(error) if isinstance(error, ConversionError) else 'Invalid file or form encoding.'
             return respond('400 Bad Request', form_page(message))
