@@ -285,7 +285,8 @@ cell. Its storage uses 499 cells instead of 897 while preserving all 448 CPU
 fields. Work RAM remains 256 bytes; this change prepares storage for later
 expansion. Other execution modes and their memory maps are unchanged.
 
-Original browser checks exercise exact offset 65,535, wrapped initial values,
+Original browser checks exercise the maximum encoded offset (65,535 here;
+65,536 for WRAM/VRAM since 0.23), wrapped initial values,
 three-batch low/high byte changes, independent FFFE/FFFF state, cross-pair word
 writes, atomic traps and reset. Existing whole-page RAM/HRAM fills and CPU,
 interrupt, timer and serial checks remain required. Automatic downloads are

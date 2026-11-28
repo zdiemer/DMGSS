@@ -620,9 +620,10 @@ paired. The compiler encodes state layout and initial values, never CPU steps.
 Readiness compares every packed result against the inactive bank. Because two
 8-bit bytes encode uniquely in 16 bits, equality covers both bytes before a
 bank switch. Source immutability, pause/resume and final HALT/fault commit keep
-the existing handshake. The physical storage range is still 0–65,535, already
-used by PC/SP and counters; tests explicitly reach 65,535 from zero and a
-wrapped nonzero seed, then decode exact bytes through CPU instructions.
+the existing handshake. This version used the physical storage range 0–65,535,
+like PC/SP and counters. The 0.23 WRAM/VRAM encoding below adds an activation
+offset; current boundary tests reach 65,536 from zero and a wrapped nonzero
+seed, then decode exact bytes through CPU instructions.
 
 Original programs cover three-batch lane writes, nonzero initial words, both
 byte extremes, echo access, cross-pair word stores, atomic boundary traps and

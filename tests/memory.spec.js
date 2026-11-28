@@ -109,10 +109,11 @@ for(const [seed,target] of [[0,65535],[65535,0],[65280,255],[255,65280]])test(`p
   await Promise.all([page.waitForNavigation({waitUntil:'load'}), page.locator('.reset').click()]);
   expect(await read(page,['ticks','m49152','m49153','m65534','m65535'])).toEqual({ticks:0,m49152:seed&255,m49153:seed>>8,m65534:90,m65535:160});
 });
-for(const [seed,target] of [[0,65535],[1,0]])test(`packed RAM reaches exact scroll offset 65535 from seed ${seed}`,async({page})=>{
+for(const [seed,target] of [[0,65535],[1,0]])test(`packed RAM reaches exact scroll offset 65536 from seed ${seed}`,async({page})=>{
   await page.goto(`/automatic/tests/packing/max-${seed}/`);
   await run(page,{ticks:133,pc:397,sp:target,a:target>>8,b:target&255,c:target>>8,m49152:target&255,m49153:target>>8,halted:1,fault:0});
-  for(const bank of [0,1])expect(await page.locator(`.memory-b${bank}-wram49152`).evaluate(el=>el.scrollTop)).toBe(65535);
+  // Offset zero is unused; the maximum relative word has activation offset 1.
+  for(const bank of [0,1])expect(await page.locator(`.memory-b${bank}-wram49152`).evaluate(el=>el.scrollTop)).toBe(65536);
 });
 test('packed RAM retains a cross-pair word and commits an atomic boundary trap',async({page})=>{
   // C001/C002 occupy different pairs. The later FDFF/FE00 write must fail whole.
