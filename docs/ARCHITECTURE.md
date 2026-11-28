@@ -807,6 +807,11 @@ maps color IDs to shades. LCD-off and BG-disabled blank independently of BGP.
 This is a memory inspector, not a frame latch: window, sprites, raster effects,
 startup delays and bus restrictions are not modeled by the view.
 
+Tile boxes anchor both edges to the same grid. Gradient rows overlap beneath
+the following row, with compensated positions; this prevents fractional-size
+raster gaps without changing native pixels. Four opaque-view checks cover
+fractional sizes and page origins in addition to the native pixel comparisons.
+
 Grouped queries keep lookup tables small. The typed tile-index query uses
 `calc()` normalization; Chromium otherwise missed computed signed-mode indices
 above 256 despite displaying the expected integer in computed style.

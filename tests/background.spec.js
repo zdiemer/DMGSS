@@ -32,6 +32,20 @@ test('every background pixel follows map, signed tile data, scroll wrap and BGP'
     expect(errors,`view ${n}`).toEqual([]);
   }
 });
+test('fractional sizes and page origins keep every background pixel opaque',async({page})=>{
+  test.setTimeout(120000);
+  for(let n=0;n<4;n++){
+    await page.goto(`/tests/background/scaled-${n}.html`);
+    const im=pixels(await page.locator('.bg-view').screenshot());
+    const errors=[];
+    // Cropping a fractional outer edge can include the page outside the view.
+    for(let y=1;y<im.height-1;y++)for(let x=1;x<im.width-1;x++){
+      const actual=im.at(x,y);
+      if(actual.some((v,c)=>v!==colors[3][c])&&errors.length<8)errors.push({x,y,actual});
+    }
+    expect(errors,`scaled view ${n}`).toEqual([]);
+  }
+});
 for(const mode of ['portable','automatic','checkpoint','streaming'])test(`background ROM draws and retains scrolling in ${mode}`,async({page},info)=>{
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming requires Chromium');
   test.setTimeout(mode==='checkpoint'?2100000:900000);
@@ -67,7 +81,8 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`backgr
     if(info.project.name.endsWith('mobile'))await page.touchscreen.tap(powerPoint.x,powerPoint.y);
     else await page.mouse.click(powerPoint.x,powerPoint.y);
   }
-  expect(await read(page,['m32768','m32769','m32784','m32785','m39108','m65344','m65351'])).toEqual({m32768:85,m32769:0,m32784:255,m32785:255,m39108:1,m65344:145,m65351:228});
+  const memory={m65344:145,m65351:228,m39108:1,...Object.fromEntries(Array.from({length:32},(_,i)=>[`m${32768+i}`,i<16?(i%2?0:85):255]))};
+  expect(await read(page,Object.keys(memory))).toEqual(memory);
   expect(await read(page,['bg-map-index'],'.bg-cell:first-child')).toEqual({'bg-map-index':mode==='portable'?0:1023});
   expect(requests).toEqual([]);expect(await page.locator('script').count()).toBe(0);
   expect(await page.locator('.cartridges [aria-current=page]').textContent()).toBe('Background');
@@ -79,7 +94,7 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`backgr
     await expect(page.locator('.tile-preview')).toBeHidden();
     await expect.poll(()=>read(page,['lcd-line','lcd-dot']),{timeout:180000,intervals:[1000,5000]}).not.toEqual(phase);
     await toggle();
-    expect(await read(page,['ticks','m65346','m65347','m39108'])).toEqual({ticks:133,m65346:251,m65347:253,m39108:1});
+    expect(await read(page,['ticks','m65346','m65347',...Object.keys(memory)])).toEqual({ticks:133,m65346:251,m65347:253,...memory});
     await expect(page.locator('.bg-view')).toBeVisible();
   }
   await page.setViewportSize({width:320,height:844});

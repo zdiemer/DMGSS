@@ -64,3 +64,12 @@ def build(out):
     for n,(sx,sy,lcdc,palette) in enumerate(VIEWS):
         seed=f'--m65344:{lcdc};--m65346:{sy};--m65347:{sx};--m65351:{palette}'
         (out/f'view-{n}.html').write_text('<!doctype html><link rel="stylesheet" href="view.css"><div style="'+seed+'">'+markup()+'</div>')
+
+    # Fractional page origins exposed gaps when tile height was independently
+    # rounded. Every color ID maps to shade 3, so any light seam is incorrect.
+    scales=[(182,163.390625,0,.21875),(185,166.5,.375,.625),
+            (320,288,.5,.5),(289.3,260.8,.21875,.625)]
+    for n,(width,height,x,y) in enumerate(scales):
+        size=f'<style>.bg-view{{width:{width}px;height:{height}px;left:{x}px;top:{y}px}}</style>'
+        seed='--m65344:145;--m65346:251;--m65347:253;--m65351:255'
+        (out/f'scaled-{n}.html').write_text('<!doctype html><link rel="stylesheet" href="view.css">'+size+'<div style="'+seed+'">'+markup()+'</div>')

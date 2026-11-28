@@ -42,15 +42,19 @@ def stylesheet():
     rules = [f'@property --bg-{name} {{syntax:"<integer>";inherits:true;initial-value:0;}}' for name in ("sx","sy","map","unsigned","visible","lcd")]
     for name in ['map-index', 'page', 'slot', 'lane', 'word', 'id', 'tile']:
         rules.append(f'@property --bg-{name} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
+    # Anchor both edges to the same grid: a separately rounded width/height
+    # can leave a one-pixel gap at fractional sizes and page origins.
     rules.append('''
 .bg-view {position:relative;width:100%;height:100%;overflow:hidden;container-name:bg-view;
  background:rgb(calc(212 - 35 * var(--bg-lcd)) calc(222 - 27 * var(--bg-lcd)) calc(170 - 44 * var(--bg-lcd)));
  --bg-sx:var(--m65347);--bg-sy:var(--m65346);
  --bg-map:mod(round(down,var(--m65344) / 8),2);
  --bg-unsigned:mod(round(down,var(--m65344) / 16),2);}
-.bg-cell {position:absolute;width:5%;height:calc(100% / 18);
+.bg-cell {position:absolute;
  left:calc((8 * var(--bg-x) - mod(var(--bg-sx),8)) * 100% / 160);
  top:calc((8 * var(--bg-y) - mod(var(--bg-sy),8)) * 100% / 144);
+ right:calc(100% - (8 * (var(--bg-x) + 1) - mod(var(--bg-sx),8)) * 100% / 160);
+ bottom:calc(100% - (8 * (var(--bg-y) + 1) - mod(var(--bg-sy),8)) * 100% / 144);
  --bg-map-index:calc(1024 * var(--bg-map) + 32 * mod(round(down,var(--bg-sy) / 8) + var(--bg-y),32) + mod(round(down,var(--bg-sx) / 8) + var(--bg-x),32));
  --bg-page:round(down,var(--bg-map-index) / 32);
  --bg-slot:mod(round(down,var(--bg-map-index) / 2),16);
@@ -87,8 +91,11 @@ def stylesheet():
             declarations.append(f'--write-word-0-{pixel}:mod(round(down,var(--m65351) / pow(4,{color_id})),4);--bg-shade{pixel}:var(--write-word-0-{pixel});')
             channels = ['calc(' + ' + '.join(f'{colors[s][c]} * max(0,1 - abs(var(--bg-shade{pixel}) - {s}))' for s in range(4)) + ')' for c in range(3)]
             stops.append(f'rgb({" ".join(channels)}) {x*12.5:g}% {(x+1)*12.5:g}%')
-        layers.append(f'linear-gradient(to right,{",".join(stops)}) 0 {y*100/7:.8f}% / 100% 12.5% no-repeat')
-    rules.append('.bg-paint {' + ''.join(declarations) + 'background:' + ','.join(layers) + ';}')
+        layers.append(f'linear-gradient(to right,{",".join(stops)}) 0 calc({y*100/7:.8f}% + {y/7:.8f}px) / 100% calc(12.5% + 1px) no-repeat')
+    # Each row extends beneath the next row by one pixel; later rows paint on
+    # top. Compensate percentage positioning for that extra height so native
+    # pixels remain exact while fractional rasterization cannot expose gaps.
+    rules.append('.bg-paint {' + ''.join(declarations) + 'background:' + ','.join(reversed(layers)) + ';}')
     # Blanking is independent of BGP. This is not an LCD startup/frame latch.
     rules.append('''
 .bg-view {--bg-lcd:round(down,var(--m65344) / 128);--bg-visible:calc(var(--bg-lcd) * mod(var(--m65344),2));}

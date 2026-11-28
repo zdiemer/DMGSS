@@ -445,7 +445,8 @@ on constrained devices. Linux WebKit coverage is not real-device iOS approval.
 The optional 160×144 inspector covers both 32×32 maps, signed/unsigned tile data,
 SCX/SCY wrap, BGP and LCD/BG blanking. Twenty original CPU contracts cover scroll
 registers and neighboring bus lanes; ten screenshot scenarios compare all
-23,040 pixels to independent bitplane/map arithmetic. A drawing ROM checks
+23,040 pixels to independent bitplane/map arithmetic. Four scaled-view cases
+check opacity at fractional dimensions and page origins. A drawing ROM checks
 continuation, retained map/tile data, scrolling and native pause/resume.
 
 Automatic and Streaming render the background while paused because continuous
