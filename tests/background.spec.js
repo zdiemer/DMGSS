@@ -48,7 +48,9 @@ test('fractional sizes and page origins keep every background pixel opaque',asyn
 });
 for(const mode of ['portable','automatic','checkpoint','streaming'])test(`background ROM draws and retains scrolling in ${mode}`,async({page},info)=>{
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming requires Chromium');
-  test.setTimeout(mode==='checkpoint'?2100000:900000);
+  // Native bit saves take ~18 minutes locally and exceed 35 on shared Chromium
+  // runners. Keep every save and immutability assertion; allow runner headroom.
+  test.setTimeout(mode==='checkpoint'?3600000:900000);
   page.setDefaultTimeout(120000);page.setDefaultNavigationTimeout(180000);
   await page.goto(mode==='streaming'?'/background/':`/${mode}/background/`);
   const requests=[];page.on('request',r=>requests.push(r.url()));
@@ -71,6 +73,7 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`backgr
       }
       await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(copy['copy-remaining']-1);
       expect(await read(page,Object.keys(before))).toEqual(before);
+      if(saves%32===0)console.log(`Background checkpoint: ${saves} native saves, ${copy['copy-remaining']-1} remaining`);
     }
     await page.locator('.commit-control label').click();
   }
