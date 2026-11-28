@@ -16,6 +16,7 @@ async function run(page,expected,timeout=60000){
 }
 for(const mode of ['portable','automatic','checkpoint','streaming'])test(`work RAM sample shares physical bytes with echo in ${mode}`,async({page},info)=>{
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming remains Chromium-only');
+  if(mode==='checkpoint')test.setTimeout(600000); // Full-memory upload plus a second parse on native reset.
   const bytes=await (await page.request.get('/convert/ram.gb')).body();
   await upload(page,bytes,mode,'gb');
   const requests=[];page.on('request',r=>requests.push(r.url()));
@@ -33,7 +34,7 @@ test('all 256 work RAM bytes survive automatic banks with distinct values',async
   await expect.poll(()=>read(page,['ticks','pc','h','l','f','halted','fault']),{timeout:600000,intervals:[1000,5000]}).toEqual({ticks:770,pc:264,h:192,l:0,f:160,halted:1,fault:0});
   const expected=Object.fromEntries(Array.from({length:256},(_,i)=>['m'+(49152+i),i]));
   expect(await read(page,Object.keys(expected))).toEqual(expected);
-  expect(await page.locator('.scroll-memory').count()).toBe(8451);
+  expect(await page.locator('.scroll-memory').count()).toBe(16627);
 });
 for(const mode of ['automatic','checkpoint'])test(`new work RAM and echo survive a ${mode} bank`,async({page},info)=>{
   test.setTimeout(900000);
@@ -48,7 +49,7 @@ for(const mode of ['automatic','checkpoint'])test(`new work RAM and echo survive
     while(true){
       const state=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
       if(!state['copy-remaining'])break;
-      expect(saved++).toBeLessThan(67114);
+      expect(saved++).toBeLessThan(132522);
       const label=page.locator(`.bank${1-state['bank-phase']}.copy-${state['copy-index']}`);
       if(info.project.name.endsWith('mobile'))await label.tap();else await label.click();
       await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(state['copy-remaining']-1);
@@ -108,10 +109,11 @@ for(const [seed,target] of [[0,65535],[65535,0],[65280,255],[255,65280]])test(`p
   await Promise.all([page.waitForNavigation({waitUntil:'load'}), page.locator('.reset').click()]);
   expect(await read(page,['ticks','m49152','m49153','m65534','m65535'])).toEqual({ticks:0,m49152:seed&255,m49153:seed>>8,m65534:90,m65535:160});
 });
-for(const [seed,target] of [[0,65535],[1,0]])test(`packed RAM reaches exact scroll offset 65535 from seed ${seed}`,async({page})=>{
+for(const [seed,target] of [[0,65535],[1,0]])test(`packed RAM reaches exact scroll offset 65536 from seed ${seed}`,async({page})=>{
   await page.goto(`/automatic/tests/packing/max-${seed}/`);
   await run(page,{ticks:133,pc:397,sp:target,a:target>>8,b:target&255,c:target>>8,m49152:target&255,m49153:target>>8,halted:1,fault:0});
-  for(const bank of [0,1])expect(await page.locator(`.memory-b${bank}-wram49152`).evaluate(el=>el.scrollTop)).toBe(65535);
+  // Offset zero is unused; the maximum relative word has activation offset 1.
+  for(const bank of [0,1])expect(await page.locator(`.memory-b${bank}-wram49152`).evaluate(el=>el.scrollTop)).toBe(65536);
 });
 test('packed RAM retains a cross-pair word and commits an atomic boundary trap',async({page})=>{
   // C001/C002 occupy different pairs. The later FDFF/FE00 write must fail whole.
@@ -149,10 +151,18 @@ test('all 8192 physical bytes survive automatic banks, including page crossings'
   await page.waitForTimeout(1000);
   expect(await read(page,Object.keys(expected))).toEqual(expected);
 });
-for(const seed of [0,0x3412])test(`automatic RAM can become dormant and reactivate from seed ${seed}`,async({page})=>{
+for(const seed of [0,0x3412])test(`automatic RAM retains a rewrite after returning to seed ${seed}`,async({page})=>{
   test.setTimeout(900000);
   await page.goto(`/automatic/tests/full-ram/reactivate-${seed}/`);
-  await run(page,{ticks:516,pc:788,sp:43981,a:171,b:205,m49152:205,m49153:171,halted:1,fault:0},180000);
+  await page.locator('.power-switch').click();
+  // Frequent layout reads masked WebKit losing a reused scroll cell. Allow
+  // execution and post-HALT retention to settle without any inspection/input.
+  await page.waitForTimeout(120000);
+  await expect.poll(()=>read(page,['halted']),{timeout:180000,intervals:[5000]}).toEqual({halted:1});
+  const expected={ticks:516,pc:792,sp:43981,a:171,b:205,d:255,e:255,m49152:205,m49153:171,halted:1,fault:0};
+  expect(await read(page,Object.keys(expected))).toEqual(expected);
+  await page.waitForTimeout(1000);
+  expect(await read(page,Object.keys(expected))).toEqual(expected);
 });
 
 test('full work RAM crosses pages and echo boundaries without CSS if',async({page})=>{

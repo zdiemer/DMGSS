@@ -14,7 +14,10 @@ def build(build_automatic, root):
     for seed in (0,0x3412):
         code = []
         for value, address in [(0xFFFF,0xC000),(seed,0xE000)]:
-            code.extend([0x31,value&255,value>>8,0x08,address&255,address>>8]+[0]*126)
+            # Retain the maximum encoded word through a bank before resetting
+            # it. D/E preserve both observed bytes until the final assertion.
+            prefix = [0xFA,0,0xE0,0x57,0xFA,1,0xE0,0x5F] if address == 0xE000 else []
+            code.extend(prefix+[0x31,value&255,value>>8,0x08,address&255,address>>8]+[0]*(122 if prefix else 126))
         code.extend([0]*128)
         code.extend([0x31,0xCD,0xAB,0x08,0,0xC0]+[0]*126)
         code.extend([0xFA,0,0xE0,0x47,0xFA,1,0xE0,0x76])

@@ -23,13 +23,15 @@ function assertCounter(state, initial=0) {
 }
 
 test('automatic state advances beyond 1,000 instructions with one input, then pauses/resumes/resets', async ({page}, info) => {
-  // RAM, timer and serial state expand retention to 8451 cells, with mapped-RAM
+  // RAM, timer and serial state expand retention to 16627 cells, with mapped-RAM
   // fetches. Budget repeated tap/readback cycles; retain bounded progress checks.
-  test.setTimeout(600000);
+  // The full VRAM map doubles the retained RAM; the complete mobile interaction
+  // sequence exceeded ten minutes on shared CI. Individual progress stays bounded.
+  test.setTimeout(1200000);
   await page.goto('/automatic/');
   expect(await page.locator('script').count()).toBe(0);
   expect(await page.locator('input').count()).toBe(1);
-  expect(await page.locator('.scroll-memory').count()).toBe(8451);
+  expect(await page.locator('.scroll-memory').count()).toBe(16627);
   expect(await page.locator('.pipeline-execute').count()).toBe(128);
   const nodes = await page.locator('*').count();
   await toggle(page);
@@ -97,9 +99,13 @@ test('automatic tile renders committed VRAM, including while paused', async ({pa
 });
 
 test('automatic pointer loops fill RAM then copy backwards to VRAM across banks', async ({page}) => {
+  // Bound progress for each complete bank independently; full-map snapshots
+  // exceeded a single three-minute completion wait on shared WebKit runners.
+  test.setTimeout(600000);
   await page.goto('/automatic/tests/addressing-loop/'); await toggle(page);
-  await expect.poll(() => read(page, ['halted']), {timeout:STATE_TIMEOUT}).toEqual({halted:1});
-  expect(await read(page, ['ticks','pc','a','b','h','l','d','e','sp','f','fault'])).toEqual({ticks:344,pc:286,a:48,b:0,h:192,l:47,d:128,e:16,sp:65244,f:192,fault:0});
+  for(const boundary of [128,256,344])
+    await expect.poll(() => ticks(page), {timeout:180000,intervals:[5000]}).toBeGreaterThanOrEqual(boundary);
+  expect(await read(page, ['ticks','pc','a','b','h','l','d','e','sp','f','halted','fault'])).toEqual({ticks:344,pc:286,a:48,b:0,h:192,l:47,d:128,e:16,sp:65244,f:192,halted:1,fault:0});
   const keys = [...Array.from({length:64}, (_,i)=>`m${0xC000+i}`), ...Array.from({length:16}, (_,i)=>`m${0x8000+i}`)];
   const memory = await read(page, keys);
   for (let i=0;i<64;i++) expect(memory[`m${0xC000+i}`]).toBe(i);
@@ -118,7 +124,7 @@ test('automatic bookkeeping wraps through 65535 without losing CPU state', async
 
 test('automatic repeated pause/resume preserves committed state', async ({page}) => {
   // Five complete tap/readback cycles need the same overall budget as above.
-  test.setTimeout(600000);
+  test.setTimeout(1200000);
   await page.goto('/automatic/');
   for (let i=0; i<5; i++) {
     const before = await ticks(page);
@@ -133,6 +139,7 @@ test('automatic repeated pause/resume preserves committed state', async ({page})
 });
 
 test('automatic syntax failure offers a working fallback', async ({page}) => {
+  test.setTimeout(300000); // The fallback navigation parses the full Manual bank.
   await page.route('**/automatic.css', async route => {
     const response = await route.fetch();
     await route.fulfill({response,body:(await response.text()).replace('@supports (animation-timeline: --memory)', '@supports (unknown-property: unsupported)')});

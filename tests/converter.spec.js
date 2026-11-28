@@ -16,6 +16,8 @@ const halt=(page,timeout=15000)=>expect.poll(()=>read(page,['halted','fault']),{
 for(const mode of ['portable','automatic','checkpoint','streaming']){
   test(`converter sample executes in ${mode} with no runtime requests`,async({page},info)=>{
     test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming remains Chromium-only');
+    if(mode==='streaming')test.setTimeout(300000);
+    if(mode==='checkpoint')test.setTimeout(600000); // Parse two full-memory Manual documents, including native reset.
     const buffer=await (await page.request.get('/convert/sample.gb')).body();
     await upload(page,buffer,{format:'gb',mode,name:'sample.gb'});
     await expect(page.locator('.conversion-caveat')).toContainText('Python outside the browser');
@@ -23,7 +25,7 @@ for(const mode of ['portable','automatic','checkpoint','streaming']){
     expect(await page.locator('link[rel=stylesheet]').count()).toBe(0);
     expect(await read(page,['ticks','pc'])).toEqual({ticks:0,pc:256});
     const requests=[];page.on('request',r=>requests.push(r.url()));
-    await page.locator('.power-switch').click();await halt(page,mode==='streaming'?90000:20000);
+    await page.locator('.power-switch').click();await halt(page,mode==='streaming'?180000:20000);
     expect(await read(page,['ticks','pc','sp','a','b','c','m49154','m49214','m49215'])).toEqual({ticks:53,pc:358,sp:49216,a:165,b:0,c:0,m49154:165,m49214:89,m49215:1});
     await expect(page.locator('.halt-message')).toHaveText('HALTED');
     expect(requests).toEqual([]);
@@ -55,11 +57,11 @@ test('converter preserves the direct-lookup boundary with FF padding and resets 
 });
 test('converter automatic raw program continues beyond a batch',async({page})=>{
   // Expanded banks need headroom for upload, active readback and native pause.
-  test.setTimeout(180000);
+  test.setTimeout(300000);
   await upload(page,Buffer.from([0xFA,0,0xC0,0x3C,0xEA,0,0xC0,0x18,0xF7]),{mode:'automatic'});
   await page.locator('.power-switch').click();
-  // Active reads exceeded 30s on shared CI before range-gate optimization.
-  await expect.poll(async()=> (await read(page,['ticks'])).ticks,{timeout:60000}).toBeGreaterThanOrEqual(256);
+  // Two complete full-memory banks exceeded 60s on a shared mobile runner.
+  await expect.poll(async()=> (await read(page,['ticks'])).ticks,{timeout:180000,intervals:[1000,3000]}).toBeGreaterThanOrEqual(256);
   await page.locator('.power-switch').click();await page.waitForTimeout(150);
   const state=await read(page,['ticks','pc','m49152','fault']);
   expect(state.pc).toBe(256);expect(state.fault).toBe(0);expect(state.m49152).toBe((state.ticks/4)%256);
@@ -161,7 +163,7 @@ for(const mode of ['portable','automatic'])test(`converter timer interrupt wakes
 });
 
 for(const offline of [false,true])test(`converter serial output runs ${offline?'offline':'online'} without runtime requests`,async({page},info)=>{
-  test.setTimeout(120000);
+  test.setTimeout(300000); // Include full-map native reset after serial completion.
   // Send '<', poll SC until the hardware clears it, then halt. No fake fast-serial hook.
   const buffer=Buffer.from([0x3E,60,0xE0,1,0x3E,0x81,0xE0,2,0xF0,2,0xE6,0x80,0x20,0xFA,0x76]);
   if(offline){
