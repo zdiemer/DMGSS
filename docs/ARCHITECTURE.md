@@ -44,9 +44,9 @@ PPU and audio remain unimplemented.
 A separate embedded ROM writes all 16 bytes of an original 8×8 tile, then HALTs.
 Each pixel reads the corresponding low/high bitplane bits directly from VRAM:
 `shade = bit(low, 7-x) + 2 * bit(high, 7-x)`. CSS selects one of four LCD shades.
-The renderer is a magnified tile viewer, not a full 160×144 PPU: tile maps,
-sprites, DMA and scanline pixel capture are still absent. LCD registers
-and a fixed-duration scanline timing model are implemented.
+This lab is a magnified tile viewer. The separate Background view provides
+a 160×144 tile-map inspector; sprites, DMA and scanline pixel capture remain
+absent. LCD registers and fixed-duration scanline timing are implemented.
 Switching cartridges is normal HTML navigation; no runtime ROM parsing is used.
 
 

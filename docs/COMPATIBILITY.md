@@ -405,8 +405,8 @@ not a whole-ROM or PPU-suite pass.
 
 The viewer reads current committed VRAM/BGP and remains a debugging view even
 with LCDC off. It does not model per-pixel palette sampling, mid-scanline effects,
-LCD blanking, a frame buffer, full VRAM, tile maps, windows, sprites or OBJ/CGB
-palettes. FF48/FF49 remain unmapped; LCD timing retains its previous limitations.
+LCD blanking, a frame buffer, windows, sprites or OBJ/CGB palettes. The separate
+Background view uses full VRAM, tile maps, scrolling and LCD/BG blanking. FF48/FF49 remain unmapped; LCD timing retains its previous limitations.
 
 
 ## Full VRAM (build 0.23)
@@ -439,3 +439,17 @@ regression sequence passed under 6 GiB with a 5.60 GiB peak and no OOM events.
 Individual passes do not establish a general 4 GiB browser budget.
 Manual is especially memory-heavy; prefer Compatible or Automatic mode
 on constrained devices. Linux WebKit coverage is not real-device iOS approval.
+
+## Background memory view (build 0.24)
+
+The optional 160×144 inspector covers both 32×32 maps, signed/unsigned tile data,
+SCX/SCY wrap, BGP and LCD/BG blanking. Twenty original CPU contracts cover scroll
+registers and neighboring bus lanes; ten screenshot scenarios compare all
+23,040 pixels to independent bitplane/map arithmetic. A drawing ROM checks
+continuation, retained map/tile data, scrolling and native pause/resume.
+
+Automatic and Streaming render the background while paused because continuous
+LCD idle updates exceeded the 6 GiB WebKit browser cap. This is committed memory,
+not scanline output: window, sprites and raster effects remain unsupported.
+These component checks do not establish dmg-acid2 or game compatibility, and
+Linux WebKit coverage is not physical iOS certification.
