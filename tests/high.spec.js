@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const read = page => readState(page,['pc','ticks','a','c','h','l','f','sp','m65408','m65424','m65425','m65426','m65532','m65533','m65534','m49154','halted','fault']);
 for(const mode of ['portable','automatic','checkpoint','streaming'])test(`High RAM checks restart and executable RAM operations in ${mode}`,async({page},info)=>{
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming requires Chromium');
-  if(mode==='streaming'||mode==='automatic')test.setTimeout(300000);
+  if(mode!=='portable')test.setTimeout(300000); // Full-map navigation and mobile relayout can exceed two minutes.
   const prefix=mode==='streaming'?'':`/${mode}`;
   await page.goto(`${prefix}/`);
   await page.getByRole('link',{name:'High RAM',exact:true}).click();

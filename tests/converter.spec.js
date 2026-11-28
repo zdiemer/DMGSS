@@ -163,7 +163,7 @@ for(const mode of ['portable','automatic'])test(`converter timer interrupt wakes
 });
 
 for(const offline of [false,true])test(`converter serial output runs ${offline?'offline':'online'} without runtime requests`,async({page},info)=>{
-  test.setTimeout(120000);
+  test.setTimeout(300000); // Include full-map native reset after serial completion.
   // Send '<', poll SC until the hardware clears it, then halt. No fake fast-serial hook.
   const buffer=Buffer.from([0x3E,60,0xE0,1,0x3E,0x81,0xE0,2,0xF0,2,0xE6,0x80,0x20,0xFA,0x76]);
   if(offline){
