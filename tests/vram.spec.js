@@ -67,9 +67,16 @@ test('all 8192 VRAM bytes survive automatic banks and every page write',async({p
   expect(await read(page,Object.keys(expected))).toEqual(expected);
   expect(await page.locator('.scroll-memory').count()).toBe(16627);
 });
-for(const seed of [0,0x3412])test(`VRAM reactivates after returning to seed ${seed}`,async({page})=>{
+for(const seed of [0,0x3412])test(`VRAM retains a rewrite after returning to seed ${seed}`,async({page})=>{
   test.setTimeout(900000);await page.goto(`/tests/video/reactivate-${seed}/`);
-  await run(page,{ticks:516,pc:792,sp:43981,a:171,b:205,m40958:205,m40959:171,halted:1,fault:0},600000);
+  await page.locator('.power-switch').click();
+  // No observer-driven layout while CSS runs or retains its halted result.
+  await page.waitForTimeout(120000);
+  await expect.poll(()=>read(page,['halted']),{timeout:600000,intervals:[5000]}).toEqual({halted:1});
+  const expected={ticks:516,pc:796,sp:43981,a:171,b:205,d:255,e:255,m40958:205,m40959:171,halted:1,fault:0};
+  expect(await read(page,Object.keys(expected))).toEqual(expected);
+  await page.waitForTimeout(1000);
+  expect(await read(page,Object.keys(expected))).toEqual(expected);
 });
 test('downloaded VRAM lab executes offline with the math decoder',async({page},info)=>{
   test.setTimeout(240000);

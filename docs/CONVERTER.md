@@ -64,7 +64,7 @@ choose another mode; fallback messages do not switch to an unrelated cartridge.
   Worst-case 32 KiB files are checked against HTML budgets of 16 MiB (Compatible),
   32 MiB (Automatic) and 144 MiB (Manual). Full work and video RAM make even small programs
   large documents; manual pages can be slow on memory-constrained devices.
-  The 128 KiB MBC1 budgets are 40, 48 and 160 MiB respectively.
+  The 128 KiB MBC1 budgets are 40, 52 and 160 MiB respectively.
 - Server requests are limited to 192 KiB including multipart/form overhead.
 - PC starts at 0100; CPU registers including SP start at zero. IF reads E0, SC reads 7E and
   TAC reads F8 initially because their unused bits read as one; IE and IME are zero. No boot ROM or

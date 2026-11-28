@@ -413,8 +413,10 @@ The full 8000–9FFF range is writable and executable, following the
 [Pan Docs memory map](https://gbdev.io/pandocs/Memory_Map.html#vram-memory-map). Original contracts cover
 both decoders, packed byte lanes, page boundaries, stack access, truncated fetch,
 9FFF/A000 atomic failures and separation from WRAM echo. A seeded full-map test
-checks all 8,192 bytes after automatic bank copies; reactivation covers zero and
-nonzero initial words. The last-page lab crosses a manual/automatic checkpoint.
+checks all 8,192 bytes after automatic bank copies; rewriting after a return to
+the initial value covers both zero and nonzero seeds, with unattended post-HALT
+retention. Scroll storage remembers activation so reused cells stay laid out;
+repeatedly hiding them could lose rewritten data in WebKit. The last-page lab crosses a manual/automatic checkpoint.
 These are original memory contracts, not an upstream whole-ROM pass. Existing
 pinned CPU expectations are unchanged; the original unmapped-CB timing case
 moves from newly supported 9000 to still-unmapped A000. Original fetch-boundary

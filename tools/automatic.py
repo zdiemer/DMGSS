@@ -45,12 +45,23 @@ def generate(rom, initial=None, arithmetic=True):
         units[unit] = members
         for lane, member in enumerate(members):
             fields[member] = (unit, lane)
-    widths = {unit: 65536 if len(members) == 2 else modulus(unit) for unit, members in units.items()}
+    persistent = {unit for unit in units if unit.startswith(('wram', 'vram'))}
+    # Offset zero means never materialized; offsets 1..65536 retain a word.
+    # Once either bank materializes a word, keep both cells laid out forever.
+    # Repeated display:none/restore can lose WebKit's timeline state even when
+    # the CPU and the other fields successfully commit the next bank.
+    widths = {unit: 65537 if unit in persistent else 65536 if len(members) == 2 else modulus(unit)
+              for unit, members in units.items()}
     starts = {unit: sum(defaults[member] * 256**lane for lane, member in enumerate(members))
               for unit, members in units.items()}
     results = {unit: f'var(--{members[0]})' if len(members) == 1 else
                f'var(--{members[0]}) + 256 * var(--{members[1]})'
                for unit, members in units.items()}
+    targets = {unit: (f'(1 + mod(({results[unit]}) - {starts[unit]} + 65536,65536)) * '
+                      f'min(1,abs(({results[unit]}) - {starts[unit]}) + var(--inactive-{unit}))'
+                      if unit in persistent else
+                      f'mod(({results[unit]}) - {starts[unit]} + {widths[unit]},{widths[unit]})')
+               for unit in units}
     # Each reader owns at most 128 raw timelines. Materialize decoded source and
     # inactive words through reusable local integers, then expose their values, rather than inheriting thousands of raw
     # animation values through every later reader and CPU stage.
@@ -87,7 +98,7 @@ def generate(rom, initial=None, arithmetic=True):
             target = 'var(--select) + var(--enabled-copy) * var(--ready) * (1 - 2 * var(--select))'
             bank_class = ''
         else:
-            target = f'mod(({results[unit]}) - {starts[unit]} + {limit+1}, {limit+1})'
+            target = targets[unit]
             bank_class = f' memory-bank-{name[1]}'
         rules.append(f'.memory-{name} .memory-mark {{top:calc(({target}) * 1px);}}')
         cells.append(f'<div class="scroll-memory memory-{name}{bank_class}" aria-hidden="true" tabindex="-1"><div class="memory-pad"><div class="memory-mark"></div></div></div>')
@@ -99,10 +110,21 @@ def generate(rom, initial=None, arithmetic=True):
         bindings = []
         for slot,unit in enumerate(batch):
             members, value, width = units[unit], starts[unit], widths[unit]
-            a,b = (f'mod(round(var(--raw-{slot*2+bank})) + {value},{width})' for bank in range(2))
-            bindings.append(f'--source-word-{slot}:calc(({a}) * (1 - var(--select)) + ({b}) * var(--select));')
-            bindings.append(f'--inactive-word-{slot}:calc(({b}) * (1 - var(--select)) + ({a}) * var(--select));--inactive-{unit}:var(--inactive-word-{slot});')
-            differences.append(f'abs(({results[unit]}) - var(--inactive-{unit}))')
+            a,b = ((f'round(var(--raw-{slot*2+bank}))' if unit in persistent else
+                    f'mod(round(var(--raw-{slot*2+bank})) + {value},{width})') for bank in range(2))
+            source = f'({a}) * (1 - var(--select)) + ({b}) * var(--select)'
+            inactive = f'({b}) * (1 - var(--select)) + ({a}) * var(--select)'
+            if unit in persistent:
+                # Keep source values numeric before they enter the CPU. Pack a
+                # source-active flag above the inactive offset in its existing
+                # alias, avoiding another inherited field per physical word.
+                inactive += f' + 65537 * min(1,{source})'
+                source = f'mod(max(0,({source}) - 1) + {value},65536)'
+            bindings.append(f'--source-word-{slot}:calc({source});')
+            bindings.append(f'--inactive-word-{slot}:calc({inactive});--inactive-{unit}:var(--inactive-word-{slot});')
+            # Compare the complete storage encoding, including materialization.
+            stored = f'mod(var(--inactive-{unit}),65537)' if unit in persistent else f'var(--inactive-{unit})'
+            differences.append(f'abs(({targets[unit] if unit in persistent else results[unit]}) - ({stored}))')
             for lane,name in enumerate(members):
                 source=f'source-word-{slot}'
                 if len(members)==2:
@@ -111,8 +133,8 @@ def generate(rom, initial=None, arithmetic=True):
                 bindings.append(f'--seed-{name}:var(--{source});')
                 seed.append(f'--next-{name}:var(--seed-{name});')
                 display.append(f'--{name}:var(--seed-{name});')
-            if unit.startswith(('wram','vram')):
-                rules.append(f'@container style(--{unit}:{value}) and style(--seed-{unit}:{value}) and style(--inactive-{unit}:{value}) {{.memory-b0-{unit},.memory-b1-{unit}{{display:none}}}}')
+            if unit in persistent:
+                rules.append(f'@container style(--{unit}:{value}) and style(--seed-{unit}:{value}) and style(--inactive-{unit}:0) {{.memory-b0-{unit},.memory-b1-{unit}{{display:none}}}}')
         rules.append(f'.auto-reader-{i} {{' + ''.join(bindings) + '}')
     rules.append('body[data-automatic] .auto-seed {' + ''.join(seed) + '}')
     # Commit a halted/faulted RESULT before stopping. A halted SOURCE may still

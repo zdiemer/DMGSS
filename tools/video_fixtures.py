@@ -59,7 +59,8 @@ def build(out, build_automatic):
     build_automatic(code,out/'all-bytes',initial=initial)
     for seed in (0,0x3412):
         code=[]
-        for value in (65535,seed,seed,0xABCD):
-            code += [0x31,value&255,value>>8,0x08,0xFE,0x9F]+[0]*126
+        for batch,value in enumerate((65535,seed,seed,0xABCD)):
+            prefix = [0xFA,0xFE,0x9F,0x57,0xFA,0xFF,0x9F,0x5F] if batch == 1 else []
+            code += prefix+[0x31,value&255,value>>8,0x08,0xFE,0x9F]+[0]*(122 if prefix else 126)
         code += [0xFA,0xFE,0x9F,0x47,0xFA,0xFF,0x9F,0x76]
         build_automatic(code,out/f'reactivate-{seed}',initial={'m40958':seed&255,'m40959':seed>>8})

@@ -166,7 +166,8 @@ share one 16-bit cell; CPU reads and writes remain byte-addressed. Each cell's n
 is positioned at the desired value in pixels; mandatory scroll snapping moves
 the offset to it after layout. A named scroll timeline reads the offset into a
 local registered numeric property on a grouped reader above the CPU. Scroll range and animation
-range match (255 for a byte, 65,535 for a word, 1 for a bit). Explicit rounding
+range match (255 for a byte, 65,535 for ordinary words, 1 for a bit). Packed
+WRAM/VRAM use 65,536 to retain an activation flag with the word. Explicit rounding
 removes small interpolation errors observed in WebKit. Initial values are encoded
 as zero offsets, including PC 0100, so no scripted initialization is needed.
 
@@ -654,7 +655,8 @@ Automatic readers group 32 storage units, with non-inheriting raw timelines.
 They expose decoded source and inactive words to the CPU and complete-bank
 handshake. A WRAM cell is hidden only when result, source and inactive word all
 match its initial value, uniquely encoded at scroll offset zero. A later write
-reactivates both cells. All 8,192 bytes still participate in readiness.
+reactivates both cells. All 8,192 bytes still participate in readiness. The
+0.23 encoding below supersedes this repeated hiding after a WebKit retention bug.
 
 Manual banks retain 67,056 bits apiece (134,114 inputs including power/commit).
 Only the targeted native input is rendered for fragment keyboard focus. Input and comparison selectors use separate stylesheets to stay within
@@ -762,8 +764,19 @@ Both use the page-first decoder and the same 256 typed write slots. Two-byte
 accesses validate both addresses before either lane commits, including the
 9FFF/A000 boundary. Only the first tile's 16 bytes are decoded for the viewer.
 
-Automatic mode has 16,627 cells. Its readers own 64 words each; unchanged VRAM
-cells may become dormant under the same three-way initial-value check as WRAM.
+Automatic mode has 16,627 cells, with 64 words per reader. Packed WRAM/VRAM
+reserve offset zero for a cell that has never activated. Offsets 1..65,536
+encode one plus the word's difference from its initial value modulo 65,536.
+Once either bank has a nonzero offset, both cells remain laid out permanently,
+even when the data returns to its initial value. Repeatedly hiding and restoring
+these cells could lose rewritten data in WebKit, including after HALT.
+
+The typed reader decodes the source before seeding the CPU. Its existing
+inactive alias carries the inactive offset plus 65,537 when the source is
+active; no extra cells or inherited fields are needed. The copy target preserves
+activation, and readiness checks the complete encoded offset before committing.
+Regression tests leave execution unobserved for two minutes before checking
+rewritten RAM and post-HALT retention with both zero and nonzero initial words.
 Manual mode has 132,522 bits per bank (265,046 inputs including power/commit).
 Reader groups of 64 and comparison groups of 256 keep the complete document
 below the browser's nesting limit. Readers seed next-state fields directly without retaining a second source alias

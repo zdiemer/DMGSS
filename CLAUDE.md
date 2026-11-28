@@ -122,9 +122,13 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   preserve upstream expectations and separate full-map retention tests.
 - Automatic mode has 16,627 scroll cells and grouped, non-inheriting raw timeline
   readers. Disable snapping on the source bank and whenever copying is disabled.
-  Dormant WRAM/VRAM cells may disappear only when source, destination and result all
-  equal their initial word (zero encoded offset). Test reactivation and nonzero
-  seeds. FFFE and IE remain separate; peripheral fields are never paired.
+  WRAM/VRAM offset zero means never activated; 1..65,536 encode the word relative
+  to its initial value. Once either bank activates a word, never hide its cells
+  again: WebKit lost rewritten data after repeated display:none transitions.
+  Readiness includes activation; decode through typed local readers before
+  seeding the CPU, never inherit unevaluated arithmetic through its stages.
+  Test zero/nonzero seeds and unattended post-HALT retention. FFFE and IE remain
+  separate; peripheral fields are never paired.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
   immutability during every bit save, and the 132,522-bit complete-bank check.

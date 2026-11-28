@@ -57,11 +57,11 @@ test('converter preserves the direct-lookup boundary with FF padding and resets 
 });
 test('converter automatic raw program continues beyond a batch',async({page})=>{
   // Expanded banks need headroom for upload, active readback and native pause.
-  test.setTimeout(180000);
+  test.setTimeout(300000);
   await upload(page,Buffer.from([0xFA,0,0xC0,0x3C,0xEA,0,0xC0,0x18,0xF7]),{mode:'automatic'});
   await page.locator('.power-switch').click();
-  // Active reads exceeded 30s on shared CI before range-gate optimization.
-  await expect.poll(async()=> (await read(page,['ticks'])).ticks,{timeout:60000}).toBeGreaterThanOrEqual(256);
+  // Two complete full-memory banks exceeded 60s on a shared mobile runner.
+  await expect.poll(async()=> (await read(page,['ticks'])).ticks,{timeout:180000,intervals:[1000,3000]}).toBeGreaterThanOrEqual(256);
   await page.locator('.power-switch').click();await page.waitForTimeout(150);
   const state=await read(page,['ticks','pc','m49152','fault']);
   expect(state.pc).toBe(256);expect(state.fault).toBe(0);expect(state.m49152).toBe((state.ticks/4)%256);

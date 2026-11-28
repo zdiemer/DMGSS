@@ -150,10 +150,18 @@ test('all 8192 physical bytes survive automatic banks, including page crossings'
   await page.waitForTimeout(1000);
   expect(await read(page,Object.keys(expected))).toEqual(expected);
 });
-for(const seed of [0,0x3412])test(`automatic RAM can become dormant and reactivate from seed ${seed}`,async({page})=>{
+for(const seed of [0,0x3412])test(`automatic RAM retains a rewrite after returning to seed ${seed}`,async({page})=>{
   test.setTimeout(900000);
   await page.goto(`/automatic/tests/full-ram/reactivate-${seed}/`);
-  await run(page,{ticks:516,pc:788,sp:43981,a:171,b:205,m49152:205,m49153:171,halted:1,fault:0},180000);
+  await page.locator('.power-switch').click();
+  // Frequent layout reads masked WebKit losing a reused scroll cell. Allow
+  // execution and post-HALT retention to settle without any inspection/input.
+  await page.waitForTimeout(120000);
+  await expect.poll(()=>read(page,['halted']),{timeout:180000,intervals:[5000]}).toEqual({halted:1});
+  const expected={ticks:516,pc:792,sp:43981,a:171,b:205,d:255,e:255,m49152:205,m49153:171,halted:1,fault:0};
+  expect(await read(page,Object.keys(expected))).toEqual(expected);
+  await page.waitForTimeout(1000);
+  expect(await read(page,Object.keys(expected))).toEqual(expected);
 });
 
 test('full work RAM crosses pages and echo boundaries without CSS if',async({page})=>{
