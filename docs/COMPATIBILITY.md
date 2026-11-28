@@ -61,7 +61,7 @@ arithmetic, carry, bitwise logic and rotations without JavaScript.
 | [Mooneye](https://github.com/Gekkio/mooneye-test-suite) (MIT) | CPU and hardware behavior verified on real devices | DAA table is used above. The unmodified DAA ROM additionally needs hardware I/O, its result/printing harness and cartridge setup. Dense lookup now accepts full 32 KiB ROM-only images. Eleven reduced timer bodies are also used below. The complete ROM harness still needs the broader hardware/memory map. |
 | [Blargg CPU tests](https://github.com/retrio/gb-test-roms/tree/c240dd7d700e5c0b00a7bbba52b53e4ee67b5f15/cpu_instrs) | Broad instruction behavior and checksums | Not run or bundled. Inspected `01-special.gb` and `04-op r,imm.gb` declare MBC1; ROM-only MBC1 up to 128 KiB is now accepted. The former density blocker (1,815 and 2,640 exceptions respectively) is removed by paged lookup. The harness also needs additional CPU, memory and hardware behavior. No header patch or synthetic pass is applied. |
 | [GBMicrotest](https://github.com/aappleby/GBMicrotest/tree/463eb6bc0fe31d61781ef63060ad6d74090c0255) (MIT) | Small cycle-accuracy and hardware-quirk tests | Deferred: upstream explicitly assumes an already functional emulator. Current gaps include most I/O, interrupt bus timing, PPU and cycle-by-cycle peripheral timing; its headers also declare cartridge hardware we reject. |
-| [dmg-acid2](https://github.com/mattcurrie/dmg-acid2) | DMG graphics output | Future target after a real PPU, tile maps, sprites and LCD registers exist. A one-tile viewer cannot establish a pass. |
+| [dmg-acid2](https://github.com/mattcurrie/dmg-acid2) | DMG graphics output | Future target after scanline output, window and sprites. The background memory view cannot establish a pass. |
 
 ## Next milestones
 
@@ -310,7 +310,7 @@ unmapped-memory fixtures move to FE00 or the FDFF/FE00 boundary.
 
 Full-map documents are much larger. Worst-case converter budgets are 12 MiB for
 Compatible, 24 MiB for Automatic, and 96 MiB for Manual. Automatic storage has
-16,627 cells; Manual has 132,522 bits per bank (including LCD timing and BGP state). Browser resource limits and mobile
+16,631 cells; Manual has 132,538 bits per bank (including LCD timing and BGP state). Browser resource limits and mobile
 performance remain material constraints. Linux WebKit testing does not certify
 this expanded memory on real iOS devices.
 
@@ -347,7 +347,8 @@ Dense Streaming imports retain their existing explicit limit.
 LCDC (FF40), STAT (FF41), LY (FF44, read-only) and LYC (FF45) are mapped.
 LCDC starts off; STAT reads 84. Enabling LCDC bit 7 starts line 0 in mode 2.
 Disabling it resets the internal line/dot and LY to zero and suppresses LCD
-requests. Other LCDC bits retain their values but have no rendering effect yet.
+requests. Background view now uses LCDC bits 0, 3 and 4; window/sprite bits
+retain their values without rendering those layers.
 
 The fixed-duration model uses 154 lines of 456 T-cycles: visible lines use
 80 dots in mode 2, 172 in mode 3 and 204 in mode 0; lines 144–153 use mode 1.
@@ -363,8 +364,8 @@ Timing follows the documented baseline in [Pan Docs rendering](https://gbdev.io/
 This is an **approximation**, not a full or cycle-accurate PPU: mode 3 does not
 vary, startup begins immediately, and the DMG STAT-write glitch, special
 mode-2 request at VBlank entry, model-specific LY/LYC comparison delays and
-sub-M-cycle races are not implemented. VRAM/OAM access restrictions, pixels,
-scrolling, sprites and DMA remain absent. No PPU test-ROM pass is claimed.
+sub-M-cycle races are not implemented. VRAM/OAM access restrictions, scanline pixel capture,
+window, sprites and DMA remain absent. No PPU test-ROM pass is claimed.
 
 Six generic M-cycle lanes sample the LCD alongside timers. Data reads see the
 final clocked boundary; writes retire atomically afterwards. LYC/STAT/LCDC
@@ -404,8 +405,8 @@ not a whole-ROM or PPU-suite pass.
 
 The viewer reads current committed VRAM/BGP and remains a debugging view even
 with LCDC off. It does not model per-pixel palette sampling, mid-scanline effects,
-LCD blanking, a frame buffer, full VRAM, tile maps, windows, sprites or OBJ/CGB
-palettes. FF48/FF49 remain unmapped; LCD timing retains its previous limitations.
+LCD blanking, a frame buffer, windows, sprites or OBJ/CGB palettes. The separate
+Background view uses full VRAM, tile maps, scrolling and LCD/BG blanking. FF48/FF49 remain unmapped; LCD timing retains its previous limitations.
 
 
 ## Full VRAM (build 0.23)
@@ -438,3 +439,18 @@ regression sequence passed under 6 GiB with a 5.60 GiB peak and no OOM events.
 Individual passes do not establish a general 4 GiB browser budget.
 Manual is especially memory-heavy; prefer Compatible or Automatic mode
 on constrained devices. Linux WebKit coverage is not real-device iOS approval.
+
+## Background memory view (build 0.24)
+
+The optional 160×144 inspector covers both 32×32 maps, signed/unsigned tile data,
+SCX/SCY wrap, BGP and LCD/BG blanking. Twenty original CPU contracts cover scroll
+registers and neighboring bus lanes; ten screenshot scenarios compare all
+23,040 pixels to independent bitplane/map arithmetic. Four scaled-view cases
+check opacity at fractional dimensions and page origins. A drawing ROM checks
+continuation, retained map/tile data, scrolling and native pause/resume.
+
+Automatic and Streaming render the background while paused because continuous
+LCD idle updates exceeded the 6 GiB WebKit browser cap. This is committed memory,
+not scanline output: window, sprites and raster effects remain unsupported.
+These component checks do not establish dmg-acid2 or game compatibility, and
+Linux WebKit coverage is not physical iOS certification.

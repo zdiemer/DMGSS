@@ -10,6 +10,7 @@ import tempfile
 
 from rom import ROM
 from build import build, build_automatic, build_checkpoint
+from background import install as install_background
 
 MAX_ROM = 131072
 MAX_RAW = 4096
@@ -17,8 +18,8 @@ MODES = {'portable': 'Compatible · 128 instructions', 'automatic': 'Automatic c
          'checkpoint': 'Manual checkpoints', 'streaming': 'Streaming · one instruction per commit'}
 CAVEAT = ('Conversion uses Python outside the browser. The generated page executes CPU and memory '
           'transitions in HTML/CSS only: no JavaScript, WebAssembly, server emulation or precomputed trace.')
-LIMITS = ('Experimental CPU and peripheral timing: 243 unprefixed and 256 CB-prefixed instructions, 8 KiB RAM C000–DFFF (C000–DDFF mirrored at E000–FDFF), HRAM FF80–FFFE and 8 KiB VRAM 8000–9FFF (one tile is displayed). '
-          'Instruction durations, software interrupts and DIV/TIMA/TMA/TAC timer interrupts and disconnected SB/SC serial transfers are supported; LCDC/STAT/LY/LYC, VBlank and STAT interrupts use fixed-duration scanlines. BGP (FF47) stores the four background shade mappings; the tile viewer applies them in CSS. No boot ROM, pixel renderer, cable peer, audio or joypad. ROM-only MBC1 banking supports 32, 64 and 128 KiB; larger cartridges and cartridge RAM are unsupported. Bus timing and serial clock phase are approximate. A serial byte needs multiple batches; the monitor keeps the last 16 completed bytes. '
+LIMITS = ('Experimental CPU and peripheral timing: 243 unprefixed and 256 CB-prefixed instructions, 8 KiB RAM C000–DFFF (C000–DDFF mirrored at E000–FDFF), HRAM FF80–FFFE and 8 KiB VRAM 8000–9FFF (optional 160×144 background memory view). '
+          'Instruction durations, software interrupts and DIV/TIMA/TMA/TAC timer interrupts and disconnected SB/SC serial transfers are supported; LCDC/STAT/LY/LYC, VBlank and STAT interrupts use fixed-duration scanlines. BGP (FF47) stores the four background shade mappings; the views apply them in CSS. SCX/SCY and both background maps are supported. Automatic and Streaming users pause to inspect the background. No boot ROM, scanline pixel capture, window, sprites, cable peer, audio or joypad. ROM-only MBC1 banking supports 32, 64 and 128 KiB; larger cartridges and cartridge RAM are unsupported. Bus timing and serial clock phase are approximate. A serial byte needs multiple batches; the monitor keeps the last 16 completed bytes. '
           'PC starts at 0100; other CPU registers, including SP, start at zero. IF reads E0, SC reads 7E, TAC reads F8 and STAT reads 84 initially; LCDC is off and BGP starts at zero. '
           'Unsupported instructions and unmapped accesses trap. Import does not imply game compatibility.')
 
@@ -54,9 +55,11 @@ def display_name(name):
     return ''.join(c for c in name if c.isprintable())[:80] or 'Imported cartridge'
 
 
-def convert(data, name='Imported cartridge', format='gb', mode='portable', online=False):
+def convert(data, name='Imported cartridge', format='gb', mode='portable', online=False, display='registers'):
     if mode not in MODES:
         raise ConversionError('Choose a supported execution mode.')
+    if display not in ('registers','background'):
+        raise ConversionError('Choose registers or the background memory view.')
     rom = load_rom(data, format)
     if mode == 'streaming' and rom.paged:
         raise ConversionError('Dense ROMs require Compatible, Automatic or Manual checkpoints. Streaming supports only sparse ROMs (at most 1024 bytes differing from the most common byte).')
@@ -72,6 +75,8 @@ def convert(data, name='Imported cartridge', format='gb', mode='portable', onlin
             build_checkpoint(rom, out, cartridge='imported')
         else:
             build(rom, out, bounded=mode == 'portable')
+        if display == 'background':
+            install_background(out)
         document = (out / 'index.html').read_text()
         document = re.sub(r'<link rel="stylesheet" href="([\w.-]+)">',
                           lambda m: '<style>' + (out / m[1]).read_text() + '</style>', document)
@@ -106,7 +111,7 @@ def convert(data, name='Imported cartridge', format='gb', mode='portable', onlin
     document = document.replace('href="./"', 'href=""')
     document = document.replace('<a class="wordmark" href="">', '<a class="wordmark" href="#about">')
     if online:
-        fields = {'payload': base64.urlsafe_b64encode(data).decode(), 'name': name, 'format': format, 'mode': mode, 'delivery': 'open'}
+        fields = {'payload': base64.urlsafe_b64encode(data).decode(), 'name': name, 'format': format, 'mode': mode, 'display': display, 'delivery': 'open'}
         inputs = ''.join(f'<input type="hidden" name="{k}" value="{html.escape(v, quote=True)}">' for k, v in fields.items())
         document = document.replace('<a class="reset" href="">RESET</a>',
             '<form class="import-reset" method="post" action="/convert/">' + inputs + '<button class="reset" type="submit">RESET</button></form>')
@@ -120,13 +125,14 @@ def main():
     parser.add_argument('-o', '--output', type=Path, required=True, help='New HTML file (existing files are never overwritten)')
     parser.add_argument('--format', choices=['gb', 'raw'], default='gb')
     parser.add_argument('--mode', choices=MODES, default='portable')
+    parser.add_argument('--display', choices=['registers','background'], default='registers')
     args = parser.parse_args()
     try:
         if not args.rom.is_file():
             raise ConversionError('Input must be a regular ROM file.')
         with args.rom.open('rb') as source:
             data = source.read(MAX_ROM + 1)
-        document = convert(data, args.rom.name, args.format, args.mode)
+        document = convert(data, args.rom.name, args.format, args.mode, display=args.display)
         with args.output.open('x', encoding='utf-8') as output:
             output.write(document)
     except (OSError, ConversionError) as error:

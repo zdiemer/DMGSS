@@ -47,10 +47,14 @@
    VBlank/STAT interrupt requests and LCD-driven HALT waits across banks.
    **Background palettes:** BGP read/write and live tile shade mapping, including
    palette changes retained across continuation modes.
-   Still needed: pixel rendering, tile maps, the 160×144 display,
-   variable mode-3 timing and DMG startup/STAT quirks.
+   **Background memory view:** 160×144 pixels, both tile maps, signed/unsigned
+   tile addressing, SCX/SCY wrap, BGP and LCD/BG blanking. Available in every
+   mode and as an optional converted-ROM display. Automatic/Streaming pause
+   to inspect; continuous background updates need further memory optimization.
+   Still needed: scanline pixel capture, window, sprites, variable mode-3 timing
+   and DMG startup/STAT quirks.
 5. Complete SM83 control/timing behavior, hardware interrupt sources, timers and DMA, verified against test ROMs.
-6. Joypad integration, sprites, scrolling, cartridge banking and game testing.
+6. Joypad integration, sprites, further cartridge banking and game testing.
 
 Audio and persistent saves require separate feasibility research. HTML file
 inputs cannot expose ROM bytes to CSS: local import needs a JS loader or an
