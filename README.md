@@ -82,6 +82,7 @@ or convert offline:
 ```sh
 python3 tools/convert.py demo.gb -o demo.html
 python3 tools/convert.py demo.zip -o demo.html
+python3 tools/convert.py game.gb --mode automatic --startup dmg --display background -o game.html
 python3 tools/convert.py demo.bin --format raw --mode automatic -o demo.html
 ```
 
@@ -91,6 +92,8 @@ HTML/CSS with no runtime scripts. Server uploads are not retained; use the offli
 command to keep conversion local. Import does not imply game compatibility.
 Compatible, Automatic and Manual modes support dense 32 KiB ROM ONLY files,
 32–128 KiB MBC1 cartridges without external RAM, and full 4 KiB raw programs. Streaming retains its sparse-data limit.
+The optional DMG startup profile initializes documented CPU and supported I/O
+registers without executing a boot ROM; diagnostic reset remains the default.
 Uploads have no fixed byte cap. ZIPs select one `.gb` cartridge; supported
 cartridge hardware and available memory still constrain execution.
 The loader includes original dense-ROM and MBC1 bank-switching samples.

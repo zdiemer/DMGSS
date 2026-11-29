@@ -52,6 +52,29 @@ and BGP. It includes both maps and signed/unsigned tile addressing. It does not
 record scanlines or render window/sprites. Reset preserves the selected display. In Automatic and Streaming modes, pause
 to inspect the background; CPU progress remains visible while running.
 
+## Startup state
+
+The loader and CLI offer `diagnostic` (default) and `dmg` startup profiles:
+
+```sh
+python3 tools/convert.py game.zip --mode automatic --startup dmg --display background -o game.html
+```
+
+Diagnostic reset preserves the original zeroed-CPU test environment. The DMG
+profile starts A=01, BC=0013, DE=00D8, HL=014D, SP=FFFE and PC=0100. F is 80
+for a zero header checksum byte, B0 otherwise. It initializes implemented I/O
+including DIV=AB, IF=E1, LCDC=91, STAT=85, LY=00 and BGP=FC. These register values
+follow [Pan Docs](https://gbdev.io/pandocs/Power_Up_Sequence.html#console-state-after-boot-rom-hand-off).
+The DMG profile requires a `.gb` cartridge, either directly or inside a ZIP.
+
+This is a register profile, not execution of a boot ROM. RAM/VRAM are zeroed,
+including where boot logo tiles would reside. Unimplemented hardware remains
+unimplemented. Divider low phase is fixed at zero; LCD timing begins on internal
+line153/dot4, which gives LY=0/mode1. Those phases are deterministic approximations,
+not a claim to reproduce the boot sequence's exact timing. Reset and downloaded
+HTML preserve the selected profile. LCD-enabled HALT continues peripheral clocks;
+pause Automatic/Streaming to inspect a stable background.
+
 ## Current limits
 
 - `gb`: ROM ONLY (type 00) at 32 KiB, or MBC1 (type 01) at 32, 64 or
@@ -79,7 +102,7 @@ to inspect the background; CPU progress remains visible while running.
   are rejected. Reset and downloaded HTML contain the selected cartridge only.
   Physical server storage, processing time and browser memory remain finite;
   removing an upload cap does not implement larger cartridge hardware.
-- PC starts at 0100; CPU registers including SP start at zero. IF reads E0, SC reads 7E and
+- With the default diagnostic reset, PC starts at 0100; CPU registers including SP start at zero. IF reads E0, SC reads 7E and
   TAC reads F8 initially because their unused bits read as one; IE and IME are zero. No boot ROM or
   post-boot state is synthesized. The CPU still supports 243 unprefixed and 256 CB-prefixed instructions, 8 KiB
   of work RAM, 127 bytes of high RAM and 8 KiB of VRAM (optional background memory view). DI/EI/RETI, software interrupt requests and the HALT bug are supported.
@@ -88,7 +111,7 @@ to inspect the background; CPU progress remains visible while running.
   interrupts, including HALT wakeup, are supported at M-cycle boundaries.
   Disconnected SB/SC transfers and a 16-byte serial output monitor are supported;
   a full byte needs multiple batches. Clock phase and bus-write timing remain approximate.
-  LCDC starts off; STAT reads 84. LCDC/STAT/LY/LYC, VBlank and STAT requests
+  Diagnostic reset starts LCDC off and STAT at 84; the DMG profile uses the values above. LCDC/STAT/LY/LYC, VBlank and STAT requests
   use fixed-duration scanlines, including HALT waits. Scanline pixel capture, window, sprites, LCD
   startup quirks, STAT write glitches and VRAM/OAM bus restrictions are absent.
   Larger cartridge banking, cartridge RAM, full graphics, cable peers, joypad and audio are unimplemented. Unknown instructions and unmapped

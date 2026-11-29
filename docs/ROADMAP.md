@@ -98,7 +98,9 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   `.gb` member, request-local cleanup, native reset and offline downloads.
 - Remove unsupported cartridge-bank ceilings through implemented mapper behavior
   and scalable ROM lookup, not by silently accepting inaccessible data.
-- Add DMG post-boot initialization, required I/O, joypad, OAM and DMA.
+- DMG startup register profile: optional CPU/implemented-I/O initialization,
+  retained through all modes and reset; RAM/VRAM and internal phases remain
+  explicit approximations. Next: required I/O, joypad, OAM and DMA.
 - Add window/sprites and a continuously useful display, then address CPU/display
   throughput. The current paused memory view and slow full-bank copies are not
   a playable-game result.

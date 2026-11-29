@@ -56,7 +56,7 @@ def fields_from_request(environ):
     if content_type.split(';', 1)[0].strip().lower() == 'application/x-www-form-urlencoded':
         try:
             body = get_input_stream(environ).read()
-            parsed = parse_qs(body.decode('ascii'), keep_blank_values=True, max_num_fields=6, strict_parsing=True)
+            parsed = parse_qs(body.decode('ascii'), keep_blank_values=True, max_num_fields=7, strict_parsing=True)
             if any(len(v) != 1 for v in parsed.values()):
                 raise ValueError()
             fields = {k: v[0].encode('utf-8') for k, v in parsed.items()}
@@ -73,7 +73,7 @@ def fields_from_request(environ):
             return resources.enter_context(tempfile.TemporaryFile(prefix='dmgss-upload-'))
         try:
             _, form, files = parse_form_data(environ, stream_factory=stream_factory,
-                max_content_length=None, max_form_memory_size=262144, max_form_parts=5, silent=False)
+                max_content_length=None, max_form_memory_size=262144, max_form_parts=6, silent=False)
         except (ValueError, HTTPException):
             raise ConversionError('Malformed upload, incomplete body, or excessive form metadata.')
         fields, filename = {}, None
@@ -124,7 +124,7 @@ def application(environ, start_response):
             return respond('403 Forbidden', form_page('Submit from this site’s upload form.'))
         try:
             with fields_from_request(environ) as (fields, filename):
-                if set(fields) - {'rom', 'payload', 'name', 'format', 'mode', 'display', 'delivery'}:
+                if set(fields) - {'rom', 'payload', 'name', 'format', 'mode', 'display', 'startup', 'delivery'}:
                     raise ConversionError('Unexpected form field.')
                 if ('rom' in fields) == ('payload' in fields):
                     raise ConversionError('Choose one ROM file.')
@@ -139,9 +139,10 @@ def application(environ, start_response):
                 mode = fields.get('mode', b'portable').decode('ascii')
                 display = fields.get('display', b'registers').decode('ascii')
                 delivery = fields.get('delivery', b'open').decode('ascii')
+                startup = fields.get('startup', b'diagnostic').decode('ascii')
                 if delivery not in ('open', 'download'):
                     raise ConversionError('Choose Convert & run or Download HTML.')
-                page = convert(data, filename, format, mode, online=delivery == 'open', display=display)
+                page = convert(data, filename, format, mode, online=delivery == 'open', display=display, startup=startup)
         except (ConversionError, UnicodeError, binascii.Error) as error:
             message = str(error) if isinstance(error, ConversionError) else 'Invalid file or form encoding.'
             return respond('400 Bad Request', form_page(message))
