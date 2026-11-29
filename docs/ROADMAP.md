@@ -111,3 +111,16 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   a playable-game result.
 - Run independent hardware tests plus the selected game's boot, menus and input.
   Record remaining timing/audio/save limitations explicitly.
+
+Current cartridge-RAM validation uses full nonzero 8/32 KiB fixtures, including
+rewrites to zero and post-HALT retention. The 32 KiB Automatic fixture passes
+Chromium and Linux WebKit after splitting readiness expressions and shortening
+the CPU pipeline. WebKit peaked at 8.14 GiB under a 10 GiB container limit; the
+same case exceeds 6 GiB. These costs remain a practical compatibility problem.
+
+The official freely distributed **Tobu Tobu Girl** cartridge has been accepted
+through normal ZIP upload with the optional DMG startup profile. A CSS-only
+probe retired 14,848 instructions without trapping, still in startup RAM
+clearing. No title screen, gameplay or complete boot is verified. This diagnostic
+used the original three-element pipeline; its instruction rate is not evidence
+for the newer pipeline. A user-supplied game still needs its own end-to-end check.

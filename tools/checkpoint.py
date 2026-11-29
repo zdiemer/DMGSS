@@ -1,7 +1,7 @@
 """Reusable native HTML bit banks for explicitly user-clocked CSS checkpoints."""
 from work_memory import pack_initial, seed_property
 from cpu import machine, tile_css, choose_math
-from portable import storage as pipeline_storage
+from portable import storage as pipeline_storage, READER_DEPTH_LIMIT
 
 WIDTHS = {'joypad-lines': 4, 'lcd-dot': 9, 'lcd-stat': 1, 'pc': 16, 'sp': 16, 'halted': 1, 'fault': 1, 'ticks': 16, 'tcycles': 16, 'ime': 1, 'ime-delay': 1, 'halt-bug': 1, 'timer-reload': 1, 'clocked': 1, 'serial-phase': 9, 'serial-bits': 3, 'serial-count': 16, 'serial-length': 5}
 
@@ -37,11 +37,11 @@ def generate(rom, initial=None):
     rules = [css,tile_css(arithmetic=True)]
     names = list(states)
     positions = {name:i for i,name in enumerate(names)}
-    # Bound sibling selector walks while retaining the three-stage CPU below
+    # Bound sibling selector walks while retaining the two-stage CPU below
     # the browser's 512-element nesting limit.
     reader_words, diff_words = 128, 512
     ceiling = lambda size: (len(names) + size - 1) // size
-    while ceiling(reader_words) + 2 * ceiling(diff_words) > 100:
+    while ceiling(reader_words) + 2 * ceiling(diff_words) > READER_DEPTH_LIMIT:
         if ceiling(reader_words) >= 2 * ceiling(diff_words):
             reader_words *= 2
         else:

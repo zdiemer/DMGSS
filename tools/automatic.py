@@ -6,7 +6,7 @@ to the runtime result, then a one-pixel scroll cell commits the completed bank.
 from work_memory import pack_initial, seed_property
 from joypad import lines
 from cpu import RAM, machine, tile_css
-from portable import storage
+from portable import storage, READER_DEPTH_LIMIT
 
 
 def modulus(name):
@@ -23,6 +23,12 @@ def modulus(name):
     if name == 'serial-length': return 32
     if name == 'serial-count': return 65536
     return 2 if name in ('halted', 'fault', 'ime', 'ime-delay', 'halt-bug', 'timer-reload', 'clocked') else 65536 if name in ('pc', 'sp', 'ticks', 'tcycles') else 256
+
+
+def reader_word(bank, slot):
+    # Reader/output elements and CPU execute elements are disjoint. Reuse the
+    # CPU's non-inheriting typed write slots instead of allocating another set.
+    return f'write-word-{bank}-{slot}' if slot < 128 else f'auto-word-{bank}-{slot}'
 
 
 def generate(rom, initial=None, arithmetic=True):
@@ -71,7 +77,7 @@ def generate(rom, initial=None, arithmetic=True):
     # inactive words through reusable local integers, then expose their values, rather than inheriting thousands of raw
     # animation values through every later reader and CPU stage.
     reader_words = 128
-    while (len(units) + reader_words - 1) // reader_words > 100:
+    while (len(units) + reader_words - 1) // reader_words > READER_DEPTH_LIMIT:
         reader_words *= 2
     batches = [list(units)[i:i+reader_words] for i in range(0,len(units),reader_words)]
     groups = [['select']] + [[f'b{bank}-{unit}' for unit in batch for bank in range(2)] for batch in batches]
@@ -83,8 +89,8 @@ def generate(rom, initial=None, arithmetic=True):
     for i in range(reader_words * 2):
         rules.append(f'@property --raw-{i} {{syntax:"<number>";inherits:false;initial-value:0;}}')
     for i in range(reader_words):
-        for prefix in ('source-word','inactive-word','source-low','source-high'):
-            rules.append(f'@property --{prefix}-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
+        for name in ([reader_word(bank,i) for bank in (0,1)] if i >= 128 else []) + [f'source-low-{i}',f'source-high-{i}']:
+            rules.append(f'@property --{name} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     keyframes = set()
     rules.append('@supports (animation-timeline: --memory) and (timeline-scope: --memory) and (width:calc(1px * mod(round(down, abs(-3), 1), 2) * sign(1))) {\n@container style(--automatic-style:1) {')
     for i, group in enumerate(groups):
@@ -128,16 +134,17 @@ def generate(rom, initial=None, arithmetic=True):
                 # alias, avoiding another inherited field per physical word.
                 inactive += f' + 65537 * min(1,{source})'
                 source = f'mod(max(0,({source}) - 1) + {value},65536)'
-            bindings.append(f'--source-word-{slot}:calc({source});')
-            bindings.append(f'--inactive-word-{slot}:calc({inactive});--inactive-{unit}:var(--inactive-word-{slot});')
+            source_slot, inactive_slot = reader_word(0,slot), reader_word(1,slot)
+            bindings.append(f'--{source_slot}:calc({source});')
+            bindings.append(f'--{inactive_slot}:calc({inactive});--inactive-{unit}:var(--{inactive_slot});')
             # Compare the complete storage encoding, including materialization.
             stored = f'mod(var(--inactive-{unit}),65537)' if unit in persistent else f'var(--inactive-{unit})'
             differences.append(f'abs(({targets[unit] if unit in persistent else results[unit]}) - ({stored}))')
             for lane,name in enumerate(members):
-                source=f'source-word-{slot}'
+                source=source_slot
                 if len(members)==2:
                     source=f'source-{"low" if lane==0 else "high"}-{slot}'
-                    bindings.append(f'--{source}:mod(round(down,var(--source-word-{slot}) / {256**lane}),256);')
+                    bindings.append(f'--{source}:mod(round(down,var(--{source_slot}) / {256**lane}),256);')
                 bindings.append(f'--seed-{name}:var(--{source});')
                 seed.append(f'--{seed_property(name)}:var(--seed-{name});')
                 display.append(f'--{name}:var(--seed-{name});')
@@ -154,12 +161,13 @@ def generate(rom, initial=None, arithmetic=True):
     # disjoint from the source readers, so their non-inheriting integer slots
     # can be reused without registering another property per RAM word/group.
     comparisons = [differences[i:i+128] for i in range(0,len(differences),128)]
-    assert len(comparisons) <= reader_words
+    slots = [reader_word(bank,i) for bank in (0,1) for i in range(reader_words)]
+    assert len(comparisons) <= len(slots)
     # A complete group is one; the slots' zero initial values fail closed if a
     # browser rejects a calculation. Never treat an invalid partial as ready.
-    partials = ''.join(f'--source-word-{i}:calc(1 - min(1,' + ' + '.join(group) + '));'
+    partials = ''.join(f'--{slots[i]}:calc(1 - min(1,' + ' + '.join(group) + '));'
                        for i,group in enumerate(comparisons))
-    complete = ' + '.join(f'var(--source-word-{i})' for i in range(len(comparisons)))
+    complete = ' + '.join(f'var(--{slots[i]})' for i in range(len(comparisons)))
     rules.append('.auto-output {' + partials + '--enabled-copy:calc(var(--run) * (1 - max(var(--seed-halted) * (1 - min(1,' + pending + ')), var(--seed-fault))));' +
                  f'--ready:calc(1 - min(1, {len(comparisons)} - (' + complete + ')));}')
     rules.append('body[data-automatic] .machine {' + ''.join(display) + '}')

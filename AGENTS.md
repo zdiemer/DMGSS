@@ -115,8 +115,10 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   remain logical; DE00–DFFF has no echo. OAM occupies FE00–FE9F; FEA0–FEFF remains unsupported.
   CPU storage uses 4,096 exact little-endian words. Keep byte semantics and atomic
   two-lane validation, including DFFF/E000 and FDFF/FE00 boundaries.
-- Bounded stages decode on pipeline-read, read data on pipeline-data, and
-  commit on pipeline-execute. WRAM/VRAM
+- Bounded stages decode on pipeline-read; the following element carries both
+  pipeline-data and pipeline-execute classes to read operands and compute results.
+  Data and execute expressions share an element but retain separate dependency
+  phases. The next read element commits those results. WRAM/VRAM
   writes select a 256-byte page before its words; all other words inherit.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
@@ -295,3 +297,15 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Verify native copying and memory limits with both 8/32 KiB, including nonzero
   seeds. Type-03 RAM is session-only: reset/closing the page loses saves. Never
   claim persistent battery storage or playable games from mapper tests.
+
+- Keep the complete 128-step CPU in two elements per instruction. Reserve shell
+  depth before selecting storage reader widths; parser reparenting is a silent
+  correctness failure. Automatic readers/output may reuse the CPU's typed,
+  non-inheriting write slots only because these are disjoint elements.
+- Bound Automatic readiness comparisons in groups. A completed group is one;
+  the slot initial value zero must fail closed if CSS rejects an expression.
+  Include every retained field and activation flag before committing a bank.
+- Large cartridge RAM has substantial browser costs. The full 32 KiB nonzero
+  Automatic retention fixture passed Linux WebKit at an 8.14 GiB container peak
+  under a 10 GiB cap; fresh 6 GiB attempts failed. This is a resource measurement,
+  not iOS certification or a promise that arbitrary games fit in that memory.

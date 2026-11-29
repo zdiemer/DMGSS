@@ -121,8 +121,11 @@ for(const mode of ['automatic','streaming','checkpoint'])test(`cartridge RAM and
     }
     await page.locator('.commit-control label').click();
   }
-  await expect.poll(()=>read(page,['m49152','m73727','mbc-ram-enabled','halted','fault']),{timeout:180000,intervals:[1000,3000]})
-    .toEqual({m49152:42,m73727:42,'mbc-ram-enabled':1,halted:1,fault:0});
+  // The isolated 8 KiB Streaming probe retired 131 instructions in 243s.
+  // Keep exact final state and allow slow scroll commits a ten-minute window.
+  const progressBudget=mode==='streaming'?600000:180000;
+  await expect.poll(()=>read(page,['ticks','m49152','m73727','mbc-ram-enabled','halted','fault']),{timeout:progressBudget,intervals:[1000,3000]})
+    .toEqual({ticks:131,m49152:42,m73727:42,'mbc-ram-enabled':1,halted:1,fault:0});
 });
 
 test('battery cartridge download executes offline and native reset clears session RAM',async({page},info)=>{
@@ -167,7 +170,7 @@ test(`all ${size} cartridge bytes survive ${mode} storage`,async({page},info)=>{
   }
   const final=mode==='portable'?{ticks:128,halted:0,fault:0}:{ticks:133,b:42,halted:1,fault:0};
   if(mode!=='portable')expected[`m${65536+size-1}`]=0;
-  await expect.poll(()=>read(page,Object.keys(final)),{timeout:300000,intervals:[1000,5000]}).toEqual(final);
+  await expect.poll(()=>read(page,Object.keys(final)),{timeout:mode==='streaming'?600000:300000,intervals:[1000,5000]}).toEqual(final);
   expect(await read(page,Object.keys(expected))).toEqual(expected);
   if(mode!=='portable'){
     await page.waitForTimeout(2000);

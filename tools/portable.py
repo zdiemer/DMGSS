@@ -3,6 +3,8 @@ from work_memory import pack_initial, CART_START
 from cpu import machine, tile_css
 
 STEPS = 128
+# Reserve shell/output ancestors below the browser's 512-element parser limit.
+READER_DEPTH_LIMIT = 512 - 2 * STEPS - 28
 
 
 def storage(states, initialize=True, phased=False):
@@ -45,8 +47,6 @@ def storage(states, initialize=True, phased=False):
         commits = ''.join(f'--{name}:var(--next-{name});' for name in names)
         write_css += f'\n@container {condition} {{.pipeline-execute > .pipeline-read {{' + commits + '}}'
     seed = '\nbody {' + ''.join(defaults) + '}' if initialize else ''
-    if phased:
-        write_css = write_css.replace('.pipeline-read > .pipeline-execute', '.pipeline-data > .pipeline-execute')
     return write_css + '\n'.join(declarations) + seed + '\n.pipeline-read {' + ''.join(read) + '}\n.pipeline-execute {' + ''.join(execute) + '}\n'
 
 
@@ -63,7 +63,7 @@ def stylesheet(rom, initial=None):
 
 def wrap(html, steps=STEPS, phased=True):
     """Repeat generic CPU stages, not ROM-dependent states or instruction traces."""
-    data = '<div class="pipeline-data">' if phased else ''
-    opening = ''.join(f'<div class="pipeline-read" data-stage="{i}">{data}<div class="pipeline-execute">' for i in range(steps))
+    data = ' pipeline-data' if phased else ''
+    opening = ''.join(f'<div class="pipeline-read" data-stage="{i}"><div class="pipeline-execute{data}">' for i in range(steps))
     html = html.replace('<div class="clock"><div class="machine">', '<div class="clock">' + opening + '<div class="pipeline-read machine">')
-    return html.replace('</div></div>\n    </section>', '</div>' + '</div>' * ((3 if phased else 2) * steps) + '</div>\n    </section>')
+    return html.replace('</div></div>\n    </section>', '</div>' + '</div>' * (2 * steps) + '</div>\n    </section>')
