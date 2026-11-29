@@ -43,7 +43,7 @@ def generate(rom, initial=None, arithmetic=True):
         states.update(definitions)
         return storage(definitions, initialize=False, phased=True)
 
-    css = machine(rom, collect, arithmetic=arithmetic, phased=True).replace('\n.machine {', '\n.pipeline-read {')
+    css = machine(rom, collect, arithmetic=arithmetic, phased=True, halt_batching=True).replace('\n.machine {', '\n.pipeline-read {')
     css = css.replace('calc(var(--ticks) + 1)', 'calc(mod(var(--ticks) + 1, 65536))')
     defaults = {name: (initial or {}).get(name, value) for name, (value, _) in states.items()}
     # Only ordinary physical RAM is packed. I/O and peripheral bookkeeping retain

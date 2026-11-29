@@ -8,7 +8,7 @@ LCDC, STAT, LY, LYC = 0xFF40, 0xFF41, 0xFF44, 0xFF45
 REGISTERS = (LCDC, STAT, LY, LYC)
 
 
-def circuit(equals):
+def circuit(equals, halt_batching=False):
     expr = {
         'lcd-live': f'calc(round(down,var(--m{LCDC}) / 128))',
         'lcd-step': 'calc(min(1,var(--timer-cycles)))',
@@ -31,9 +31,15 @@ def circuit(equals):
         expr[f'lcd-signal{suffix}'] = f'calc(({live}) * max(' + ','.join(sources) + '))'
         expr[f'lcd-status{suffix}'] = f'calc(128 + ({control}) + 4 * var(--lcd-match{suffix}) + var(--lcd-mode{suffix}))'
 
+    if halt_batching:
+        # A seed/input boundary may need an immediate STAT sample before a long
+        # idle advance. Keep this combinational sample separate from the latch.
+        expr['lcd-line-start'] = 'var(--lcd-line)'
+        expr['lcd-dot-start'] = 'var(--lcd-dot)'
+        sample('-start', 'var(--lcd-live)', 'var(--lcd-control)', f'var(--m{LYC})')
     for i in range(1,7):
         prev = i - 1
-        expr[f'lcd-elapsed{i}'] = f'calc(var(--lcd-dot{prev}) + 4 * var(--timer-go{i}) * var(--lcd-live))'
+        expr[f'lcd-elapsed{i}'] = f'calc(var(--lcd-dot{prev}) + var(--timer-quantum) * var(--timer-go{i}) * var(--lcd-live))'
         expr[f'lcd-dot{i}'] = f'calc(mod(var(--lcd-elapsed{i}),456))'
         expr[f'lcd-line{i}'] = f'calc(mod(var(--lcd-line{prev}) + round(down,var(--lcd-elapsed{i}) / 456),154))'
         sample(str(i), 'var(--lcd-live)', 'var(--lcd-control)', f'var(--m{LYC})')

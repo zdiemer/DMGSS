@@ -221,13 +221,13 @@ def instruction_set():
     return ops
 
 
-def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_WORDS, accelerated=True, phased=False, paged_rom=True):
+def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_WORDS, accelerated=True, phased=False, paged_rom=True, halt_batching=False):
     rom = rom if isinstance(rom, ROM) else ROM(rom, compact=False)
     memory_words = (*video_words, *work_words, *rom.ram_words)
     choose = choose_math if arithmetic else choose_native
-    timer_expr, timer_states = circuit(choose, equals)
+    timer_expr, timer_states = circuit(choose, equals, halt_batching)
     serial_expr, serial_states = serial_circuit(equals)
-    lcd_expr, lcd_states = lcd_circuit(equals)
+    lcd_expr, lcd_states = lcd_circuit(equals, halt_batching)
     joypad_expr, joypad_states = joypad_circuit(equals)
     apu_expr, apu_states = apu_circuit(equals)
     dma_expr, dma_states = dma_circuit(equals)
