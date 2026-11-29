@@ -79,7 +79,7 @@ test('disabled cartridge half of a word write is ignored while the WRAM half com
 
 for(const [name,code,enabled] of [
   ['SP high byte last',[0x31,0,10,0x08,0,0],1],
-  ['PUSH low byte last',[0x31,2,0x10,0x01,0,10,0xC5],1],
+  ['PUSH low byte last',[0x31,2,0x10,0x01,10,0,0xC5],1],
   ['enable and bank register crossing',[0x31,10,3,0x08,0xFF,0x1F],1],
 ])test(`RAM enable word ordering: ${name}`,async({page})=>{
   await upload(page,cartridge([...code,...write(0xA000,42),0x76]));
