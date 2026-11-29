@@ -109,6 +109,8 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
 - Automatic/Streaming HALT advances to the next peripheral event rather than
   spending a generic CPU stage on every four idle clocks. Timer reloads, DMA,
   newly sampled controls and pending interrupts retain their existing ordering.
+  With all STAT sources disabled, LCD waits stop at VBlank instead of every
+  intermediate mode/line edge; any enabled STAT source preserves those edges.
   This reduces idle work; it does not accelerate busy ROM loops or supply a
   continuous game display. Compatible/Manual stepping remains unchanged.
 - Window and sprite composition are implemented in the paused memory view; add a continuously useful display, then address CPU/display
