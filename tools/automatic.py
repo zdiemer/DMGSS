@@ -150,7 +150,17 @@ def generate(rom, initial=None, arithmetic=True):
     pending = ' + '.join(f'mod(round(down,var(--seed-m65295) / {1<<bit}),2) * mod(round(down,var(--seed-m65535) / {1<<bit}),2)' for bit in range(5))
     pending += ' + mod(round(down,var(--seed-m65287) / 4),2) + var(--seed-timer-reload) + round(down,var(--seed-m65282) / 128) * mod(var(--seed-m65282),2) + round(down,var(--seed-m65344) / 128)'
     pending += ' + abs(var(--seed-joypad-held) - var(--joypad-requested,0)) + abs(var(--seed-joypad-lines) - (' + lines('mod(round(down,var(--seed-m65280) / 16),4)', 'var(--seed-joypad-held)') + '))'
-    rules.append('.auto-output {--enabled-copy:calc(var(--run) * (1 - max(var(--seed-halted) * (1 - min(1,' + pending + ')), var(--seed-fault))));' +
-                 '--ready:calc(1 - min(1, ' + ' + '.join(differences) + '));}')
+    # Materialize complete-bank comparisons in bounded groups. The output is
+    # disjoint from the source readers, so their non-inheriting integer slots
+    # can be reused without registering another property per RAM word/group.
+    comparisons = [differences[i:i+128] for i in range(0,len(differences),128)]
+    assert len(comparisons) <= reader_words
+    # A complete group is one; the slots' zero initial values fail closed if a
+    # browser rejects a calculation. Never treat an invalid partial as ready.
+    partials = ''.join(f'--source-word-{i}:calc(1 - min(1,' + ' + '.join(group) + '));'
+                       for i,group in enumerate(comparisons))
+    complete = ' + '.join(f'var(--source-word-{i})' for i in range(len(comparisons)))
+    rules.append('.auto-output {' + partials + '--enabled-copy:calc(var(--run) * (1 - max(var(--seed-halted) * (1 - min(1,' + pending + ')), var(--seed-fault))));' +
+                 f'--ready:calc(1 - min(1, {len(comparisons)} - (' + complete + ')));}')
     rules.append('body[data-automatic] .machine {' + ''.join(display) + '}')
     return '\n'.join(rules) + tile_css(arithmetic=arithmetic), ''.join(cells), len(groups)
