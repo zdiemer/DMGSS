@@ -967,3 +967,16 @@ execution despite having no fixed upload-byte cap.
 Battery-backed type 03 currently has exactly the same lifetime as type 02:
 RAM lasts only in the page. Reset or closing it loses the save. Conversion does
 not import saves, persist ROMs, or calculate initial RAM from game instructions.
+
+For this larger map, the data and execute classes share one element after each
+decode element. The dependency closure still separates address/clock validation
+from data-dependent results. The complete batch therefore uses 256 CPU elements
+rather than 384, freeing ancestor depth for narrower storage readers. Automatic
+readers reuse the CPU's non-inheriting typed write slots for source/inactive
+words on separate elements. No state or instruction is removed.
+
+Complete-bank readiness is materialized in groups of 128 comparisons before
+combining group results. Chromium discarded the former roughly 4 MB single
+declaration for 32 KiB RAM, leaving readiness at zero. Each complete group now
+evaluates to one; its typed slot defaults to zero so rejected expressions cannot
+commit an incomplete bank. RAM activation flags remain part of every comparison.
