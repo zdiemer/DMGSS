@@ -35,10 +35,18 @@ class MBC1Tests(unittest.TestCase):
     def test_dense_128k_document_regression_budgets(self):
         data=bytearray(random.Random(20).randbytes(131072))
         data[0x143]=0;data[0x147:0x14A]=bytes([1,2,0])
+        # The optional display now contains 40 generic objects, per-row OAM
+        # selection and BG/window priority masks (~2.4 MiB). Keep the existing
+        # CPU/storage budget and bound the added renderer separately. These
+        # are generated-document regressions, never upload-size restrictions.
+        from objects import markup, stylesheet
+        object_bytes=len((markup()+stylesheet()).encode())
+        self.assertLess(object_bytes,3*1024*1024)
         for mode,limit in [('portable',40),('automatic',52),('checkpoint',160)]:
             with self.subTest(mode=mode):
                 page=convert(data,'max.gb','gb',mode,online=True,display='background')
-                self.assertLess(len(page.encode()),limit*1024*1024)
+                self.assertLess(len(page.encode()),limit*1024*1024+3*1024*1024)
+                self.assertEqual(page.count('class="obj"'),40)
                 self.assertNotIn('<script',page)
                 self.assertNotIn('TEST PASSED',page)
         with self.assertRaisesRegex(ConversionError,'Dense ROMs require'):

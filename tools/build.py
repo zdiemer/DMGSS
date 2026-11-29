@@ -332,6 +332,8 @@ if __name__ == '__main__':
         build_checkpoint(ROM(joypad_fixtures.input_rom(),0), joypad_out/'checkpoint')
         import background_fixtures
         background_fixtures.build(ROOT / 'dist/tests/background')
+        import object_fixtures
+        object_fixtures.build(ROOT / 'dist/tests/objects',build_oam_mode)
         import video_fixtures
         video_fixtures.build(ROOT / 'dist/tests/video', build_automatic)
         import palette_fixtures

@@ -49,7 +49,7 @@ choose another mode; fallback messages do not switch to an unrelated cartridge.
 Display: `registers` (default) or `background` (`--display background`). The
 background view decodes committed VRAM into 160×144 pixels using LCDC, SCX/SCY
 and BGP. It includes both maps and signed/unsigned tile addressing. It does not
-record scanlines or render window/sprites. Reset preserves the selected display. In Automatic and Streaming modes, pause
+record scanlines. The WY/WX window and OAM sprites are composed from committed memory. Reset preserves the selected display. In Automatic and Streaming modes, pause
 to inspect the background; CPU progress remains visible while running.
 
 ## Startup state
@@ -112,7 +112,7 @@ pause Automatic/Streaming to inspect a stable background.
   Disconnected SB/SC transfers and a 16-byte serial output monitor are supported;
   a full byte needs multiple batches. Clock phase and bus-write timing remain approximate.
   Diagnostic reset starts LCDC off and STAT at 84; the DMG profile uses the values above. LCDC/STAT/LY/LYC, VBlank and STAT requests
-  use fixed-duration scanlines, including HALT waits. Scanline pixel capture, window, sprites, LCD
+  use fixed-duration scanlines, including HALT waits. Scanline pixel capture, window line timing, LCD
   startup quirks, STAT write glitches and VRAM/OAM bus restrictions are absent.
   Larger cartridge banking, persistent cartridge saves, full graphics, cable peers and audible output are unimplemented. APU register/control behavior is supported; active wave-RAM accesses still trap. Unknown instructions and unmapped
   accesses trap. HALTED means the program halted, not that a game is compatible.
@@ -176,4 +176,9 @@ signaling or STOP support. Input support alone does not establish gameplay.
 
 OAM at FE00–FE9F and OBP0/OBP1 at FF48–FF49 now round-trip through CPU accesses
 and retained banks. They are initialized to zero for deterministic startup.
-This does not yet provide DMA, sprite rendering, or LCD-mode access restrictions.
+OAM DMA retains partial transfers. The memory view composes sprites, including flips, palettes, the ten-per-line limit and DMG overlap/background priorities. LCD-mode access restrictions and scanline output remain absent.
+The view can require substantial additional browser memory: a full 40-object
+Automatic fixture exceeded 6 GiB in Linux WebKit, and heavy-page transitions
+exceeded 10 GiB. Smaller upload/reset fixtures passed under 6 GiB. See the
+[measured limitations](ROADMAP.md#object-composition-038-candidate); mobile
+gameplay is not established.

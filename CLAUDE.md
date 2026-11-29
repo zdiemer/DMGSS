@@ -210,7 +210,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   initialize their own palette. Decode VRAM color IDs before mapping BGP shades;
   background ID 0 is opaque. Preserve palette state through every bank and
   atomic traps. The tile viewer shows committed memory independently of LCDC,
-  not scanline output. OBJ palettes retain bytes; OBJ rendering, CGB palettes and mid-scanline effects remain absent.
+  not scanline output. OBJ palettes retain bytes; committed-memory OBJ composition is supported. CGB palettes and mid-scanline effects remain absent.
 
 - VRAM retains all 8 KiB at 8000–9FFF as 4,096 additional words, with byte
   fetch/data semantics and atomic two-lane validation. It has no echo alias.
@@ -228,7 +228,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 - Background view is combinational committed memory, not a scanline capture.
   Keep both maps, signed tile data, SCX/SCY wrap, BGP and LCD/BG blanking covered
   by pixel comparisons. Preserve the typed tile-index calc() query normalization.
-  The window overlay uses committed WY/WX and LCDC bits 5/6. Sprites and raster effects remain unsupported. Converter display
+  The window overlay uses committed WY/WX and LCDC bits 5/6. Sprites are composed from OAM; raster effects remain unsupported. Converter display
   selection must survive native reset and work offline without runtime requests.
 - Automatic/Streaming background views render while paused; running shows CPU
   progress. Live background updates during LCD idle exceeded WebKit’s 6 GiB cap.
@@ -270,9 +270,9 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   FDFF/FE00 and FE9F/FEA0 are valid cross-region words. The latter discards the unused lane.
   Automatic pairs OAM bytes into 80 ordinary scroll words. Retain all bytes and
   OBP0/OBP1 through every bank. Palette registers retain all eight bits; sprite
-  color zero will be transparent when rendering is implemented. OAM and OBJ
+  color zero is transparent in the committed-memory renderer. OAM and OBJ
   palettes start at deterministic zero, not a claim about physical boot values.
-  OAM DMA, mode-based bus restrictions, OAM corruption and sprites remain absent.
+  OAM DMA is implemented below; mode-based bus restrictions and OAM corruption remain absent.
 - The bounded pipeline inherits unchanged WRAM/VRAM words. Execute computes
   typed write results; the following read stage commits only the validated
   written page(s), using the previous stage's inherited bus-page selectors.
@@ -369,5 +369,23 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 - During DMA, HRAM and FF46 remain usable. OAM reads FF and discards writes
   while occupied, using the correct read/write lane offsets; other bus conflicts
   explicitly trap pending arbitration support. LCD-mode restrictions, OAM
-  corruption and sprites are still absent. Never claim whole upstream ROM
+  corruption and live scanline output are still absent. Never claim whole upstream ROM
   passes from original component/retention tests.
+
+- Object composition is a committed-memory snapshot, not a scanline PPU. Select
+  the first ten Y-eligible OAM entries per row, including offscreen X entries.
+  Resolve nonzero OBJ pixels by smaller X, then OAM index, before BG priority.
+  Color ID zero is transparent regardless of OBP mapping. Honor 8/16 height,
+  tile-index low-bit masking in 16 mode, whole-object flips and OBP0/OBP1.
+- A behind-BG winner must still mask lower-priority objects. Its alpha mask
+  contains the sprite plus a small BG/window copy with color ID zero transparent.
+  Remove the old background where the window covers it, even at window ID zero.
+  Rectangular masks avoid a Chromium antialias seam at the concave window cut.
+  Keep running display gating and full OAM/palette retention through the view
+  boundary; test raw-memory pixels and real CPU-authored uploads in both engines.
+- Full Automatic object-view capacity needs a separate browser worker: its
+  nonzero VRAM/40-object WebKit fixture exceeded 6 GiB, passed alone under
+  10 GiB, then exhausted 10 GiB when another context loaded in that browser.
+  Isolation makes capacity measurements reproducible; it does not resolve
+  application page-transition costs. Keep these failures documented alongside
+  passing smaller upload/reset cases. Never infer mobile gameplay from them.
