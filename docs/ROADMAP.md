@@ -103,7 +103,7 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   retained through all modes and reset; RAM/VRAM and internal phases remain
   explicit approximations.
 - Joypad: native toggle controls, retained batch input, FF00 selection and falling-edge
-  interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; next: DMA and remaining I/O.
+  interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; FEA0–FEFF uses the unblocked DMG unused-bus behavior. Next: DMA and remaining I/O.
 - Reduce RAM propagation work by inheriting unchanged pages through CPU stages;
   retain full memory semantics and both browser decoders.
 - Add window/sprites and a continuously useful display, then address CPU/display

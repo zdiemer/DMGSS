@@ -311,6 +311,8 @@ if __name__ == '__main__':
         oam_fixtures.build(ROOT / 'dist/tests/oam',build_oam_mode)
         import cartram_fixtures
         cartram_fixtures.build(ROOT / 'dist/tests/cartram',build_oam_mode)
+        import unused_fixtures
+        unused_fixtures.build(ROOT / 'dist/tests/unused',build_oam_mode)
         import joypad_fixtures
         joypad_out=ROOT / 'dist/tests/joypad'
         joypad_fixtures.build(joypad_out)

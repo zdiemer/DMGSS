@@ -32,8 +32,8 @@
   {"name":"jp-hl","rom":[33,7,1,233,211,211,211,62,42,118],"expect":{"a":42,"h":1,"l":7,"pc":266,"ticks":4}},
   {"name":"rom-write-trap","rom":[33,0,1,62,7,34],"expect":{"a":7,"h":1,"l":0,"fault":1,"pc":261,"ticks":2},"fault":true},
   {"name":"rom-rmw-trap","rom":[62,255,198,1,33,0,1,52],"expect":{"a":0,"h":1,"l":0,"f":176,"fault":1,"pc":263,"ticks":3},"fault":true},
-  {"name":"indirect-read-trap","rom":[33,160,254,42],"expect":{"h":254,"l":160,"fault":1,"pc":259,"ticks":1},"fault":true},
-  {"name":"indirect-write-trap","rom":[1,160,254,62,7,2],"expect":{"b":254,"c":160,"a":7,"fault":1,"pc":261,"ticks":2},"fault":true},
-  {"name":"post-store-then-boundary-trap","rom":[33,159,254,62,42,34,42],"expect":{"h":254,"l":160,"a":42,"fault":1,"pc":262,"ticks":3,"m65183":42},"fault":true},
+  {"name":"indirect-read-trap","rom":[33,74,255,42],"expect":{"h":255,"l":74,"fault":1,"pc":259,"ticks":1},"fault":true},
+  {"name":"indirect-write-trap","rom":[1,74,255,62,7,2],"expect":{"b":255,"c":74,"a":7,"fault":1,"pc":261,"ticks":2},"fault":true},
+  {"name":"post-store-then-boundary-trap","rom":[33,73,255,62,42,34,42],"expect":{"h":255,"l":74,"a":42,"fault":1,"pc":262,"ticks":3,"m65353":42},"fault":true},
   {"name":"post-decrement-then-boundary-trap","rom":[33,0,192,62,43,50,58],"expect":{"h":191,"l":255,"a":43,"m49152":43,"fault":1,"pc":262,"ticks":3},"fault":true}
 ]

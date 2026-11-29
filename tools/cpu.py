@@ -14,6 +14,9 @@ IF, IE = 0xFF0F, 0xFFFF
 BGP, OBP0, OBP1 = 0xFF47, 0xFF48, 0xFF49
 NATIVE_SUPPORT = '(width:if(style(--x:1):1px;else:2px))'
 MEMORY = [*RAM, IF, IE, DIV, TIMA, TMA, TAC, SB, SC, *LCD_REGISTERS, BGP, OBP0, OBP1, SCY, SCX, JOYP]
+# DMG's unused OAM tail is a bus aperture, not retained RAM. This follows
+# unblocked reads; OAM access restrictions/corruption remain unimplemented.
+BUS_MEMORY = [*MEMORY, *range(0xFEA0, 0xFF00)]
 
 
 def choose_native(key, values, default):
@@ -271,8 +274,11 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
             cart = rom.ram_contains(f'var(--{key})')
             inside = f'({inside} + ({cart}))'
             inactive = f'({cart}) * (1 - var(--mbc-ram-enabled))'
-            return f'calc(({selected}) * (1 - {inside}) + (var(--{prefix}-byte) * (1 - ({inactive})) + 255 * ({inactive})) * {inside})'
-        return f'calc(({selected}) * (1 - {inside}) + var(--{prefix}-byte) * {inside})'
+            result = f'({selected}) * (1 - {inside}) + (var(--{prefix}-byte) * (1 - ({inactive})) + 255 * ({inactive})) * {inside}'
+        else:
+            result = f'({selected}) * (1 - {inside}) + var(--{prefix}-byte) * {inside}'
+        unused = f'max(0,min(1,var(--{key}) - 65183,65280 - var(--{key})))'
+        return f'calc(({result}) * (1 - ({unused})))'
     props = {'opcode': 0, 'raw-opcode': 0, 'exec-pc': 256, 'duration': 0,
              'pending-mask': 0, 'pending': 0, 'irq': 0, 'irq-mask': 0,
              'irq-vector': 64, 'halt-trigger': 0, 'sleeping': 0, 'imm': 0, 'upper': 0, 'pc1': 257, 'pc2': 258,
@@ -324,12 +330,12 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
         'writing': choose('opcode', {k: v.get('writing', 'var(--access)') for k, v in ops.items() if 'write' in v}, 0),
         'write': choose('opcode', {k: v['write'] for k, v in ops.items() if 'write' in v}, 0),
         'write2': choose('opcode', {k: v['write2'] for k, v in ops.items() if 'write2' in v}, 0),
-        'writable': choose('bus-address', {i: 1 for i in MEMORY}, 0),
-        'readable': rom.readable('bus-address', choose, MEMORY),
+        'writable': choose('bus-address', {i: 1 for i in BUS_MEMORY}, 0),
+        'readable': rom.readable('bus-address', choose, BUS_MEMORY),
         'valid': 'calc(var(--writing) * var(--writable) + (1 - var(--writing)) * var(--readable))',
         'read': lookup('bus-address', read_memory, 'var(--readable)'),
-        'writable2': choose('bus-address2', {i: 1 for i in MEMORY}, 0),
-        'readable2': rom.readable('bus-address2', choose, MEMORY),
+        'writable2': choose('bus-address2', {i: 1 for i in BUS_MEMORY}, 0),
+        'readable2': rom.readable('bus-address2', choose, BUS_MEMORY),
         'valid2': 'calc(var(--writing) * var(--writable2) + (1 - var(--writing)) * var(--readable2))',
         'read2': lookup('bus-address2', read_memory, 'var(--readable2)'),
     }
@@ -398,7 +404,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
         expr[f'bus-{key}'] = f'calc(var(--{key}) - 8192 * max(0,min(1,var(--{key}) - 57344 + 1,65024 - var(--{key}))))'
     for lane, (name, pc) in enumerate([('raw-opcode', 'pc'), ('imm', 'pc1'), ('upper', 'pc2')]):
         pc = f'bus-{pc}'
-        expr[f'fetch{lane}'] = rom.readable(pc, choose, MEMORY)
+        expr[f'fetch{lane}'] = rom.readable(pc, choose, BUS_MEMORY)
         expr[name] = lookup(pc, {i: f'var(--m{i})' for i in MEMORY if not packed(i)}, f'var(--fetch{lane})')
     for lane, suffix in [('address',''),('address2','2')]:
         memory_expr[f'ram-delta{suffix}'] = f'calc((var(--write{suffix}) - var(--ram-bus-{lane}-byte)) * var(--ram-bus-{lane}-weight))'
