@@ -1067,18 +1067,22 @@ priority, fractional-row overlap and the paused-view boundary are unchanged.
 
 Automatic and Streaming use a variable idle interval while the CPU is already
 sleeping with no enabled interrupt pending. The earliest timer falling edge,
-internal serial bit, LCD event, or APU
-DIV-bit-12 falling edge bounds that interval. A pending timer reload, DMA, newly
+internal serial bit, LCD event, or APU frequency-sweep clock bounds that interval. A pending timer reload, DMA, newly
 sampled joypad change or unsampled STAT signal limits it to four T-cycles.
-Disabled peripherals impose no earlier event. The longest interval is one APU
-frame period (8,192 T-cycles); quiescent HALT still freezes as documented.
+Disabled peripherals impose no earlier event. The longest interval is four APU
+frame periods (32,768 T-cycles); quiescent HALT still freezes as documented.
 
 The interval ends on the first existing four-T-cycle sample of the event,
 including for unaligned diagnostic seeds. One peripheral lane processes that
 interval; the other five are inactive. Normal instructions, interrupt entry,
 and the initial HALT instruction still use their original four-cycle lanes.
-Timer overflow and reload therefore remain separate transitions; serial and APU
-process at most one edge. With any STAT source enabled, LCD events include
+Timer overflow and reload therefore remain separate transitions; serial still
+processes at most one edge. The APU counts up to four sequencer edges and two
+length clocks, clamping each length at zero and clearing expired channel status
+with a Boolean gate. The interval stops at the first step 2/6, so its nonlinear
+frequency sweep still executes at most once. This preserves final state while
+the CPU sleeps; audible envelopes and oscillators remain unimplemented and
+would require additional event handling. With any STAT source enabled, LCD events include
 every mode/line boundary and LY153 dot 4, preserving the shared STAT latch.
 With all STAT sources disabled, the next LCD event is VBlank entry: intermediate
 mode changes have no side effects while the CPU sleeps in this timing model.
@@ -1091,18 +1095,24 @@ idle advance, independently of IME. No instructions are executed in Python or
 replaced with traces. Compatible and Manual preserve their bounded stepping.
 
 The compact tests specify event times and results independently, then compare
-all retained fields against repeated ordinary four-cycle CSS stages. Long hops
+all retained fields against repeated ordinary four-cycle CSS stages. The longer
+APU cases also compare against CSS that processes one frame edge per step,
+covering all eight starting phases, length expiry, sweep overflow and divider
+wrap without executing peripheral clocks in Python. Long hops
 that exceed the reference pipeline's DOM depth use literal complete-state
 oracles; shorter differential cases cover multi-line VBlank entry, frame wrap,
 LY153, unaligned phases and simultaneous APU events. A separate
 native Automatic test compares all 12,695 fields with complete WRAM, VRAM and
 8 KiB cartridge RAM after a real bank-crossing ROM, VBlank interrupt, CPU writes
-and final quiescent HALT. These are contracts of the existing approximate timing
+and final quiescent HALT. A second full-map case crosses multiple APU edges,
+reads NR52 with real CPU instructions, and powers down before the final stable
+comparison. These are contracts of the existing approximate timing
 model, not proof of sub-M-cycle bus accuracy or commercial gameplay.
 
 Hardware references: [HALT](https://gbdev.io/pandocs/halt.html),
 [timer reload](https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html), and
 [STAT/LY](https://gbdev.io/pandocs/STAT.html),
 [interrupt sources](https://gbdev.io/pandocs/Interrupt_Sources.html), and
-[LCD rendering periods](https://gbdev.io/pandocs/Rendering.html). The four-cycle sample, fixed mode-3
+[LCD rendering periods](https://gbdev.io/pandocs/Rendering.html), and
+[APU counters](https://gbdev.io/pandocs/Audio_details.html#div-apu). The four-cycle sample, fixed mode-3
 length and disconnected serial phase remain the existing approximations.

@@ -405,3 +405,12 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Isolation makes capacity measurements reproducible; it does not resolve
   application page-transition costs. Keep these failures documented alongside
   passing smaller upload/reset cases. Never infer mobile gameplay from them.
+
+- Automatic/Streaming HALT hops are bounded at 32,768 T-cycles and the first
+  APU sweep step (2/6), counting intervening frame/length clocks exactly. Clamp
+  length counters and use Boolean expiry gates; at most one nonlinear sweep
+  may run per hop. Preserve earlier timer/serial/STAT/VBlank bounds and four-T
+  reload/DMA/input sampling. Normal CPU, Compatible and Manual clocks stay
+  unchanged. Future audio oscillators/envelopes or scanline capture must add
+  event handling before using these longer waits. Compare complete state with
+  one-edge CSS references and full-memory native continuation, not host traces.

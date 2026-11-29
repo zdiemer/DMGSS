@@ -22,25 +22,26 @@ test(`HALT event ${item.name} (${decoder})`,async({page},info)=>{
   if(item.reference){
     // Compare every retained field, not only the expected peripheral change.
     // Both documents run via native input with page JavaScript disabled.
-    expect(fast).toEqual(await run('reference'));
+    expect(fast).toEqual(await run(item.event_reference_steps?'events':'reference'));
   }else{
-    // The complete 8192-T idle period exceeds DOM depth for a 4-T pipeline.
+    // The long idle period exceeds DOM depth for a 4-T pipeline.
     // Its literal oracle specifies every field (no CPU or memory changes).
     expect(fast).toEqual({...defaults,...item.initial,...item.expect});
   }
 });
 
-test('HALT batching preserves all full-map fields across native banks',async({page})=>{
-  // Two full 8-KiB-cartridge pages, including baseline four-cycle waits and
+for(const apuIdle of [false,true])test(`HALT batching preserves all full-map fields across native banks${apuIdle?' with APU':''}`,async({page})=>{
+  // Two full 8-KiB-cartridge pages, including reference waits and
   // complete readback; allow WebKit's full-memory page-transition headroom.
   test.setTimeout(600000);
   const keys=JSON.parse(fs.readFileSync('dist/tests/halt/full-fields.json'));
   expect(keys.length).toBe(12695);
-  const expected={ticks:136,tcycles:616,halted:1,fault:0,b:1,sp:65534,
-    m49152:165,m49154:165,m65344:0,m65295:224,m65284:3,'div-low':228};
+  const expected={ticks:apuIdle?140:136,tcycles:apuIdle?660:616,halted:1,fault:0,b:1,sp:65534,
+    m49152:165,m49154:165,m65344:0,m65295:224,m65284:apuIdle?114:3,'div-low':apuIdle?128:228};
+  if(apuIdle)Object.assign(expected,{m49156:240,m65318:0,'apu-frame':0,'apu-length1':0,'apu-sweep-timer':0});
   const results=[];
   for(const variant of ['fast','reference']){
-    await page.goto(`/tests/halt/full-${variant}/`);
+    await page.goto(`/tests/halt/full-${apuIdle?'apu-':''}${variant}/`);
     expect(await page.locator('script').count()).toBe(0);
     await page.locator('.power-switch').click();
     await expect.poll(()=>readState(page,Object.keys(expected)),

@@ -42,27 +42,27 @@ def cases():
     # Literal long-hop oracles, plus <=512-T differential cases that fit the
     # browser DOM limit. 456 dots/line, 154 lines/frame, VBlank starts at 144.
     # No test-side CPU or peripheral execution computes these expected states.
-    add('stat-off-visible', seed(), 8192,
-        {'lcd-line':17, 'lcd-dot':440, 'm65348':17, 'm65345':128,
-         'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
-    add('stat-off-mode3-endpoint', seed(dot=100, mode=3), 8192,
-        {'lcd-line':18, 'lcd-dot':84, 'm65348':18, 'm65345':131,
-         'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
+    add('stat-off-visible', seed(), 32768,
+        {'lcd-line':71, 'lcd-dot':392, 'm65348':71, 'm65345':128,
+         'm65284':128, 'div-low':0, 'clocked':1}, reference=False)
+    add('stat-off-mode3-endpoint', seed(dot=100, mode=3), 32768,
+        {'lcd-line':72, 'lcd-dot':36, 'm65348':72, 'm65345':130,
+         'm65284':128, 'div-low':0, 'clocked':1}, reference=False)
     add('stat-off-long-vblank', seed(line=130), 6384,
         {'lcd-line':144, 'lcd-dot':0, 'm65348':144, 'm65345':129,
          'm65295':225, 'm65284':24, 'div-low':240, 'clocked':1}, reference=False)
     add('stat-off-two-lines', seed(line=142, dot=400, mode=0), 512,
         {'lcd-line':144, 'lcd-dot':0, 'm65348':144, 'm65345':129, 'm65295':225})
-    add('stat-off-frame-wrap', seed(line=153, mode=1), 8192,
-        {'lcd-line':16, 'lcd-dot':440, 'm65348':16, 'm65345':128,
-         'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
-    add('stat-off-no-vblank-retrigger', seed(line=144, mode=1), 8192,
-        {'lcd-line':7, 'lcd-dot':440, 'm65348':7, 'm65345':128,
-         'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
+    add('stat-off-frame-wrap', seed(line=153, mode=1), 32768,
+        {'lcd-line':70, 'lcd-dot':392, 'm65348':70, 'm65345':128,
+         'm65284':128, 'div-low':0, 'clocked':1}, reference=False)
+    add('stat-off-no-vblank-retrigger', seed(line=144, mode=1), 32768,
+        {'lcd-line':61, 'lcd-dot':392, 'm65348':61, 'm65345':128,
+         'm65284':128, 'div-low':0, 'clocked':1}, reference=False)
     add('stat-off-wrap-apu', seed(line=153, dot=400, mode=1,
-        m65318=128, m65284=30), 512,
+        m65318=128, m65284=30, **{'apu-frame':2}), 512,
         {'lcd-line':1, 'lcd-dot':0, 'm65348':1, 'm65345':130,
-         'm65295':224, 'apu-frame':1})
+         'm65295':224, 'apu-frame':3})
     add('stat-off-unaligned-vblank', seed(line=143, dot=455, mode=0), 4,
         {'lcd-line':144, 'lcd-dot':3, 'm65348':144, 'm65345':129, 'm65295':225})
     add('stat-off-vblank-apu', seed(line=143, dot=400, mode=0,
@@ -89,16 +89,44 @@ def cases():
         'serial-log0':165, 'm65295':232})
     add('external-serial-quiescent', {'m65282':254}, 0, {'clocked':0})
     add('apu-length', {'m65318':129, 'm65298':240, 'm65300':64,
-        'apu-length1':1, 'm65284':30}, 512,
-        {'m65318':128, 'apu-length1':0, 'apu-frame':1})
-    add('apu-long-idle', {'m65318':128}, 8192,
-        {'m65284':32, 'div-low':0, 'apu-frame':1, 'clocked':1}, reference=False)
+        'apu-length1':1, 'm65284':30, 'apu-frame':2}, 512,
+        {'m65318':128, 'apu-length1':0, 'apu-frame':3})
+    add('apu-long-idle', {'m65318':128}, 24576,
+        {'m65284':96, 'div-low':0, 'apu-frame':3, 'apu-sweep-timer':8, 'clocked':1}, reference=False)
     add('apu-sweep', {'m65318':129, 'm65298':240, 'm65296':17,
         'm65299':232, 'm65300':3, 'apu-shadow':1000,
         'apu-sweep-timer':1, 'apu-sweep-enabled':1, 'apu-frame':2,
         'm65284':30}, 512, {'apu-shadow':1500, 'm65318':128, 'apu-frame':3})
-    add('divider-wrap', {'m65318':128, 'm65284':255, 'div-low':252}, 4,
-        {'m65284':0, 'div-low':0, 'apu-frame':1})
+    add('divider-wrap', {'m65318':128, 'm65284':255, 'div-low':252, 'apu-frame':2}, 4,
+        {'m65284':0, 'div-low':0, 'apu-frame':3, 'apu-sweep-timer':8})
+    # Literal sequencer schedules: next sweep is at step 2 or 6. The old
+    # one-edge scheduler is also emitted as a CSS-only differential reference.
+    for frame, edges, lengths, final in [(0,3,2,3),(1,2,1,3),(2,1,1,3),
+            (3,4,2,7),(4,3,2,7),(5,2,1,7),(6,1,1,7),(7,4,2,3)]:
+        add(f'apu-bulk-frame-{frame}', {
+            'm65318':143, 'm65298':240, 'm65303':240, 'm65306':128, 'm65313':240,
+            'm65300':64, 'm65305':64, 'm65310':64, 'm65315':64,
+            'apu-frame':frame, 'apu-length1':1, 'apu-length2':2,
+            'apu-length3':255, 'apu-length4':0, 'apu-sweep-timer':3}, edges*8192,
+            {'apu-frame':final, 'apu-length1':0, 'apu-length2':2-lengths,
+             'apu-length3':255-lengths, 'apu-length4':0, 'apu-sweep-timer':2,
+             'm65318':132 if lengths==2 else 134})
+        rows[-1]['event_reference_steps']=edges
+    add('apu-bulk-sweep-overflow', {'m65318':129, 'm65298':240,
+        'm65296':17, 'm65299':232, 'm65300':3, 'apu-shadow':1000,
+        'apu-sweep-timer':1, 'apu-sweep-enabled':1}, 24576,
+        {'apu-frame':3, 'apu-shadow':1500, 'm65299':220, 'm65300':5,
+         'm65318':128, 'apu-sweep-timer':1})
+    rows[-1]['event_reference_steps']=3
+    add('apu-bulk-unaligned-wrap', {'m65318':128, 'm65284':255,
+        'div-low':254, 'apu-frame':7, 'apu-sweep-timer':3}, 24580,
+        {'m65284':96, 'div-low':2, 'apu-frame':3, 'apu-sweep-timer':2})
+    rows[-1]['event_reference_steps']=4
+    add('lcd-preempts-apu-bulk', seed(line=143,dot=452,mode=0,
+        m65318=129,m65298=240,m65300=64,m65284=31,
+        **{'div-low':252,'apu-length1':1}),4,
+        {'lcd-line':144,'lcd-dot':0,'m65295':225,'apu-frame':1,
+         'apu-length1':0,'m65318':128})
     add('timer-before-lcd', seed(dot=100, mode=3, m65287=253), 16,
         {'lcd-dot':116, 'm65285':1})
     add('simultaneous-requests', seed(line=143, dot=452, mode=0, control=16,
@@ -125,25 +153,41 @@ def cases():
     return rows
 
 
+
+def one_edge_timer(*args, **kwargs):
+    from timer import circuit
+    expr, states=circuit(*args, **kwargs)
+    # Reference emits the previous scheduler, never runs a clock in Python.
+    expr['halt-apu']='calc(8192 - var(--apu-live) * mod(var(--timer-phase),8192))'
+    expr['halt-quantum']='calc(4 * max(1,round(up,min(var(--halt-timer),var(--halt-serial),var(--halt-apu),var(--halt-lcd),8192 - 8188 * var(--halt-sample)) / 4)))'
+    return expr,states
+
 def build(out):
     out=Path(out); out.mkdir(parents=True,exist_ok=True)
     rows=cases()
+    import cpu
+    original_timer=cpu.circuit
     for decoder in ('math','native'):
-        for fast in (False,True):
+        for kind in ('reference','events','fast'):
+            fast=kind=='fast'
             states={}
             def collect(definitions):
                 states.update(definitions)
                 return storage(definitions)
-            css=machine(ROM([0]),collect,arithmetic=decoder=='math',
-                work_words=tuple(range(49152,49216,2)),video_words=(),
-                accelerated=False,halt_batching=fast).replace('\n.machine {','\n.pipeline-read {')
+            try:
+                if kind=='events': cpu.circuit=one_edge_timer
+                css=machine(ROM([0]),collect,arithmetic=decoder=='math',
+                    work_words=tuple(range(49152,49216,2)),video_words=(),
+                    accelerated=False,halt_batching=kind!='reference').replace('\n.machine {','\n.pipeline-read {')
+            finally:
+                cpu.circuit=original_timer
             css+='\n.case{--run:0} #power:checked ~ .active{--run:1}\n'
-            variant=f'{decoder}-{"fast" if fast else "reference"}'
+            variant=f'{decoder}-{kind}'
             (out/f'{variant}.css').write_text(css)
             (out/'fields.json').write_text(json.dumps({k:v[0] for k,v in states.items()}))
             for row in rows:
-                if not fast and not row['reference']: continue
-                steps=1 if fast else row.get('reference_steps',max(1,row['cycles']//4))
+                if not fast and (not row['reference'] or (kind=='events')!=('event_reference_steps' in row)): continue
+                steps=1 if fast else row.get('event_reference_steps',row.get('reference_steps',max(1,row['cycles']//4)))
                 assert steps<=128
                 initial=''.join(f'--{seed_property(k)}:{v};' for k,v in pack_initial(row['initial']).items())
                 pipeline='<div class="pipeline-read"><div class="pipeline-execute">'*steps
@@ -159,23 +203,31 @@ def build(out):
 if __name__=='__main__': build(Path(__file__).resolve().parents[1]/'dist/tests/halt')
 
 
-def build_full(out, build_mode):
+def build_full(out, build_mode, apu_idle=False):
     """Full WRAM/VRAM/8-KiB cartridge RAM, actual writes and a bank-spanning wait."""
-    import automatic
+    import automatic, cpu
     out=Path(out)
     data=bytearray(131072)
     data[0x40:0x45]=bytes([0xAF,0xE0,0x40,0x04,0xD9])
     code=[0x3E,165,0xEA,0,192]+[0]*126+[0x76,0x3E,165,0xEA,2,192,0x76]
+    if apu_idle:
+        # Preserve actual NR52 readback before powering down for stable HALT.
+        code[-1:]=[0xF0,0x26,0xEA,4,192,0xAF,0xE0,0x26,0x76]
     data[0x100:0x100+len(code)]=bytes(code)
     rom=ROM(data,base=0,mbc1=True,ram_size=8192)
-    initial=seed(line=142,sp=65534,ime=1,m65535=1,
+    initial=seed(line=80 if apu_idle else 142,sp=65534,ime=1,m65535=1,
                  **{'mbc-ram-enabled':1})
+    if apu_idle:
+        initial.update({'m65318':129,'m65298':240,'m65300':64,
+                        'apu-length1':2,'apu-sweep-timer':3})
     for start,stop,prefix in [(32768,40960,'vram'),(49152,57344,'wram'),(65536,73728,'cram')]:
         initial.update({f'{prefix}{a}':(a*73+12345)%65536 for a in range(start,stop,2)})
     original=automatic.machine
+    original_timer=cpu.circuit
+    prefix='full-apu' if apu_idle else 'full'
     fields={}
     def baseline(*args,**kwargs):
-        kwargs['halt_batching']=False
+        kwargs['halt_batching']=apu_idle
         return original(*args,**kwargs)
     def collect(definitions):
         fields.update({name:value for name,(value,_) in definitions.items()})
@@ -183,8 +235,10 @@ def build_full(out, build_mode):
     original(rom,collect)
     (out/'full-fields.json').write_text(json.dumps(list(fields)))
     try:
-        build_mode(rom,out/'full-fast',initial=initial)
+        build_mode(rom,out/f'{prefix}-fast',initial=initial)
         automatic.machine=baseline
-        build_mode(rom,out/'full-reference',initial=initial)
+        if apu_idle: cpu.circuit=one_edge_timer
+        build_mode(rom,out/f'{prefix}-reference',initial=initial)
     finally:
         automatic.machine=original
+        cpu.circuit=original_timer

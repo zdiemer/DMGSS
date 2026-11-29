@@ -23,16 +23,17 @@ def circuit(choose, equals, halt_batching=False):
         'timer-request0': '0', 'timer-load0': '0',
     }
     if halt_batching:
-        # Inactive sources impose no bound below a complete APU frame period.
-        # Stop at every stateful event, even if its interrupt is disabled.
+        # Inactive sources impose no bound below four APU frame periods.
+        # Stop at the next sweep clock; length clocks can be counted in bulk.
+        # Timer/serial/STAT/DMA/input boundaries remain individually observable.
         # With all STAT sources off, intermediate LCD modes have no side effects
         # in this timing-only model; the next LCD event is VBlank entry.
         # Scanline rendering would need its own bound here. Pending IE&IF already
         # clears sleeping; a fresh input edge must first get its ordinary sample.
         expr.update({
-            'halt-timer': 'calc(8192 + var(--timer-on) * (var(--timer-period) - mod(var(--timer-phase),var(--timer-period)) - 8192))',
-            'halt-serial': 'calc(8192 + var(--serial-live) * (512 - var(--serial-phase) - 8192))',
-            'halt-apu': 'calc(8192 - var(--apu-live) * mod(var(--timer-phase),8192))',
+            'halt-timer': 'calc(32768 + var(--timer-on) * (var(--timer-period) - mod(var(--timer-phase),var(--timer-period)) - 32768))',
+            'halt-serial': 'calc(32768 + var(--serial-live) * (512 - var(--serial-phase) - 32768))',
+            'halt-apu': 'calc(32768 + var(--apu-live) * (8192 * (1 + mod(2 - var(--apu-frame),4)) - mod(var(--timer-phase),8192) - 32768))',
             'halt-visible': 'calc(max(0,min(1,144 - var(--lcd-line))))',
             'halt-before80': 'calc(var(--halt-visible) * max(0,min(1,80 - var(--lcd-dot))))',
             'halt-before252': 'calc(var(--halt-visible) * max(0,min(1,252 - var(--lcd-dot))))',
@@ -41,11 +42,11 @@ def circuit(choose, equals, halt_batching=False):
             'halt-lcd-stat': 'calc(min(1,var(--lcd-control)))',
             # Strictly NEXT entry, including when already at line 144 / dot 0.
             'halt-vblank': 'calc(70224 - mod(456 * var(--lcd-line) + var(--lcd-dot) - 65664,70224))',
-            'halt-lcd': 'calc(8192 + var(--lcd-live) * (var(--halt-lcd-stat) * var(--halt-lcd-boundary) + (1 - var(--halt-lcd-stat)) * var(--halt-vblank) - 8192))',
+            'halt-lcd': 'calc(32768 + var(--lcd-live) * (var(--halt-lcd-stat) * var(--halt-lcd-boundary) + (1 - var(--halt-lcd-stat)) * var(--halt-vblank) - 32768))',
             'halt-sample': 'calc(max(var(--timer-reload),var(--dma-live),min(1,abs(var(--joypad-current) - var(--joypad-lines))),var(--lcd-live) * abs(var(--lcd-signal-start) - var(--lcd-stat))))',
             # Round UP to the first existing M-cycle sample of the event. This
             # also preserves the prior behavior of unaligned fixture phases.
-            'halt-quantum': 'calc(4 * max(1,round(up,min(var(--halt-timer),var(--halt-serial),var(--halt-apu),var(--halt-lcd),8192 - 8188 * var(--halt-sample)) / 4)))',
+            'halt-quantum': 'calc(4 * max(1,round(up,min(var(--halt-timer),var(--halt-serial),var(--halt-apu),var(--halt-lcd),32768 - 32764 * var(--halt-sample)) / 4)))',
             'timer-quantum': 'calc(4 + var(--timer-idle) * (var(--halt-quantum) - 4))',
         })
     for i in range(1,7):

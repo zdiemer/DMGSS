@@ -355,6 +355,7 @@ if __name__ == '__main__':
         import halt_fixtures
         halt_fixtures.build(ROOT / 'dist/tests/halt')
         halt_fixtures.build_full(ROOT / 'dist/tests/halt', build_automatic)
+        halt_fixtures.build_full(ROOT / 'dist/tests/halt', build_automatic, apu_idle=True)
         build_checkpoint(lcd_boundary(), ROOT / 'dist/checkpoint/tests/lcd-boundary', initial=lcd_seed())
         build_automatic(lcd_boundary(), ROOT / 'dist/automatic/tests/lcd-boundary', initial=lcd_seed())
         build_automatic(ROM([0x76]), ROOT / 'dist/automatic/tests/lcd-idle', initial={'halted':1,'m65344':128,'m65345':134})
