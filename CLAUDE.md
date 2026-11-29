@@ -103,7 +103,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   intermediates registered and non-inheriting so expressions stay local and bounded; share identical pages.
   ROM helpers are combinational, never retained CPU state. Preserve fetch/data
   range validation and RAM/I/O overrides at page, word and 16-bit wrap boundaries.
-  The ROM ONLY 32 KiB, MBC1 32 KiB–2 MiB without cartridge RAM, and 4 KiB raw bounds remain. Dense imports require
+  The ROM ONLY 32 KiB, MBC1 32 KiB–2 MiB with supported RAM wiring, and 4 KiB raw bounds remain. Dense imports require
   Compatible, Automatic or Manual mode; reject dense Streaming conversions
   with a clear error. Its former animation banks did not initialize reliably;
   the scroll-storage replacement retains this cap pending dense-streaming coverage.
@@ -164,15 +164,17 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   a time, using the native conditional decoder. Gate it on CSS if() and scroll
   timeline support; preserve the real-progress startup check and pause/reset.
 
-- MBC1 type 01 supports matching power-of-two headers from 32 KiB to 2 MiB,
-  without cartridge RAM. Retain the raw five-bit bank, two-bit upper register,
+- MBC1 types 01–03 support matching power-of-two headers from 32 KiB to 2 MiB.
+  Type 01 has no RAM; types 02/03 require 8 or 32 KiB, with only 8 KiB allowed
+  above 512 KiB ROM. Retain the raw five-bit bank, two-bit upper register,
   and one-bit mode, initially zero. Adjust low bank zero to one before masking.
   At 1/2 MiB, the upper register extends the switched window in both modes and
   the fixed window in mode 1. Smaller ROMs ignore disconnected upper ROM lines.
   Translate all fetch/data lanes independently; RAM/I/O overrides stay logical.
   Reject apparent 1 MiB MBC1M repeated-header layouts rather than silently using
   normal wiring. Detection is conservative, not exhaustive multicart recognition.
-  RAM-enable writes remain no-ops without cartridge RAM; A000–BFFF still traps.
+  RAM-enable writes remain no-ops without cartridge RAM; A000–BFFF traps only
+  when the cartridge has no RAM.
 - Bank control writes commit only after complete access validation. For two
   lanes targeting the bank register, LD [nn],SP uses high-address data last;
   stack writes use low-address data last. This final-state ordering does not
@@ -201,7 +203,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 
 - VRAM retains all 8 KiB at 8000–9FFF as 4,096 additional words, with byte
   fetch/data semantics and atomic two-lane validation. It has no echo alias.
-  A000 cartridge RAM remains unmapped; VRAM is currently accessible regardless
+  A000–BFFF is mapped only when the cartridge declares RAM; VRAM is currently accessible regardless
   of LCD mode. Do not claim mode-3 restrictions or PPU rendering.
 - Keep automatic readers to 128 words and manual readers/comparisons to 128/512
   words so full-state pages remain below browser DOM-depth limits. Manual input
@@ -278,3 +280,18 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   immutable ROM bytes are deduplicated; reuse local ROM result properties rather
   than one global property per physical page. Test full-map and dense imports
   separately from compact single-step conformance fixture ROM providers.
+
+- MBC1 RAM starts disabled. Writes anywhere in 0000–1FFF enable it exactly
+  when the low nibble is A; other values disable it. Disabled reads return FF
+  (a documented open-bus approximation), and writes retire without modifying
+  RAM. In mode 0 use bank 0; mode 1 uses the upper register for 32 KiB RAM.
+  An 8 KiB chip ignores bank selection. Keep every physical byte and all mapper
+  registers in complete-bank readiness; no aliasing with WRAM/VRAM. CPU addresses
+  stay logical, physical cartridge storage uses cram65536–cram98302 words.
+  Fetch pages use next mapper state, operands use old state. Tests alone may
+  initialize physical bytes with m65536–m98303; imports never seed save data.
+- Allocate cartridge RAM only when declared. Increase grouped reader/comparison
+  widths as needed to keep all 128 CPU stages below the browser DOM-depth limit.
+  Verify native copying and memory limits with both 8/32 KiB, including nonzero
+  seeds. Type-03 RAM is session-only: reset/closing the page loses saves. Never
+  claim persistent battery storage or playable games from mapper tests.

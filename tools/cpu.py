@@ -217,7 +217,8 @@ def instruction_set():
 
 
 def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_WORDS, accelerated=True, phased=False, paged_rom=True):
-    memory_words = (*video_words, *work_words)
+    rom = rom if isinstance(rom, ROM) else ROM(rom, compact=False)
+    memory_words = (*video_words, *work_words, *rom.ram_words)
     choose = choose_math if arithmetic else choose_native
     timer_expr, timer_states = circuit(choose, equals)
     serial_expr, serial_states = serial_circuit(equals)
@@ -239,16 +240,16 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
         write2='calc(round(down, var(--exec-pc) / 256))',
         sp='calc(mod(var(--sp) - 2, 65536))', pc='var(--irq-vector)',
         ime='0', ticks='var(--ticks)', **{'ime-delay':'0'})
-    rom = rom if isinstance(rom, ROM) else ROM(rom, compact=False)
     rom.lookup_expr.clear()
     memory_expr, native_memory = {}, {}
     from paged_bus import PagedBus
     bus = PagedBus(rom, choose_math, memory_words, word_name, rom_queries=paged_rom) if phased else None
     def lookup(key, extra, valid):
         prefix = f'ram-{key}'
-        memory_expr[prefix+'-index'] = f'calc(round(down,var(--{key}) / 2))'
+        physical = rom.ram_physical(f'var(--{key})')
+        memory_expr[prefix+'-index'] = f'calc(round(down,({physical}) / 2))' if rom.ram_size else f'calc(round(down,var(--{key}) / 2))'
         memory_expr[prefix+'-weight'] = f'calc(1 + 255 * mod(var(--{key}),2))'
-        memory_expr[prefix+'-page'] = f'calc(round(down,var(--{key}) / 256))'
+        memory_expr[prefix+'-page'] = f'calc(round(down,({physical}) / 256))' if rom.ram_size else f'calc(round(down,var(--{key}) / 256))'
         memory_expr[prefix+'-slot'] = f'calc(mod(round(down,var(--{key}) / 2),128))'
         if phased:
             memory_expr[prefix+'-word'] = '0'
@@ -266,6 +267,11 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
         memory_expr[prefix+'-byte'] = f'calc(mod(round(down,var(--{prefix}-word) / var(--{prefix}-weight)),256))'
         selected = bus.lookup(key, extra, valid) if bus else rom.lookup(key, choose, extra, valid)
         inside = f'(max(0,min(1,var(--{key}) - {WRAM_START-1},{WRAM_END} - var(--{key}))) + max(0,min(1,var(--{key}) - {VIDEO_START-1},{VIDEO_END} - var(--{key}))))'
+        if rom.ram_size:
+            cart = rom.ram_contains(f'var(--{key})')
+            inside = f'({inside} + ({cart}))'
+            inactive = f'({cart}) * (1 - var(--mbc-ram-enabled))'
+            return f'calc(({selected}) * (1 - {inside}) + (var(--{prefix}-byte) * (1 - ({inactive})) + 255 * ({inactive})) * {inside})'
         return f'calc(({selected}) * (1 - {inside}) + var(--{prefix}-byte) * {inside})'
     props = {'opcode': 0, 'raw-opcode': 0, 'exec-pc': 256, 'duration': 0,
              'pending-mask': 0, 'pending': 0, 'irq': 0, 'irq-mask': 0,
@@ -331,6 +337,8 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
         # Controller registers are write-only aliases of mapped ROM addresses.
         for suffix in ('', '2'):
             expr[f'writable{suffix}'] = f'calc(({expr[f"writable{suffix}"]}) + ({rom.contains("bus-address"+suffix)}))'
+            if rom.ram_size:
+                expr[f'writable{suffix}'] = f'calc(({expr[f"writable{suffix}"]}) + ({rom.ram_contains(f"var(--bus-address{suffix})")}))'
     immediates = (0xC6,0xCE,0xD6,0xDE,0xE6,0xEE,0xF6,0xFE)
     operand = choose('alu-index', {i: f'var(--{reg})' if reg else 'var(--read)' for i, reg in enumerate(REGS)}, 0)
     logic = {}
@@ -466,12 +474,16 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
         # LD [nn],SP writes low then high; pushes/IRQ write high then low.
         # Validate the whole transfer first, as for all existing word writes.
         high_last = equals('opcode', 8)
-        for name, start, modulus in [('mbc-bank',0x2000,32), ('mbc-high',0x4000,4), ('mbc-mode',0x6000,2)]:
+        registers = [('mbc-bank',0x2000,32), ('mbc-high',0x4000,4), ('mbc-mode',0x6000,2)]
+        if rom.ram_size:
+            registers.append(('mbc-ram-enabled',0x0000,None))
+        for name, start, modulus in registers:
             hit = lambda suffix: f'max(0,min(1,var(--bus-address{suffix}) - {start-1},{start+8192} - var(--bus-address{suffix})))'
             first, second = hit(''), f'var(--word) * ({hit("2")})'
             use_first = f'({first}) * (1 - ({high_last}) * ({second}))'
             use_second = f'({second}) * (1 - (1 - ({high_last})) * ({first}))'
-            result = f'calc(var(--{name}) + var(--enabled) * var(--writing) * (({use_first}) * (mod(var(--write),{modulus}) - var(--{name})) + ({use_second}) * (mod(var(--write2),{modulus}) - var(--{name}))))'
+            value = lambda suffix: f'mod(var(--write{suffix}),{modulus})' if modulus else f'(1 - min(1,abs(mod(var(--write{suffix}),16) - 10)))'
+            result = f'calc(var(--{name}) + var(--enabled) * var(--writing) * (({use_first}) * ({value("")} - var(--{name})) + ({use_second}) * ({value("2")} - var(--{name}))))'
             states[name] = (0, result)
     states.update(timer_states)
     states.update(serial_states)

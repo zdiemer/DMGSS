@@ -476,3 +476,20 @@ readback and pause/fault freezing. Retention tests preserve all 160 distinct
 OAM bytes and both palettes across automatic and manual banks; offline upload
 and native reset cover request-free execution. These are component contracts,
 not DMA, OAM-corruption, sprite or commercial-game compatibility tests.
+
+## Cartridge RAM milestone (0.32.0)
+
+Types 02/03 add 8/32 KiB cartridge RAM with enable and bank selection. The
+[Pan Docs MBC1 wiring](https://gbdev.io/pandocs/MBC1.html) limits 32 KiB RAM to
+ROMs at most 512 KiB. Disabled reads use FF (open-bus approximation), disabled
+writes are ignored, and the initial enable register is zero. Battery saves are
+**session-only**: reset or closing the page loses them. Save import/export and
+persistent battery storage remain unimplemented.
+
+Pinned Mooneye `ram_64kb`, `ram_256kb` and `bits_ramg` sources supplement the
+existing ROM bank tables. Browser tests use their literal input data and enable
+expectations in original programs. This is focused behavior coverage, not a
+pass of the upstream ROM harness. Full physical RAM fixtures seed independent
+byte patterns, then execute real CSS writes and continuation; they are separate
+from uploaded cartridges, whose RAM starts at zero. Commercial gameplay remains
+unverified, including the selected Tobu Tobu Girl cartridge's later hardware use.

@@ -18,6 +18,7 @@ PPU and game compatibility remain ahead.
 
 [Try Palette lab](https://dmgss.zachd.duckdns.org/automatic/palette/): ROM code reverses the tile’s shades through BGP without changing its VRAM bytes. This remains a tile viewer, not LCD frame rendering.
 [Try Background](https://dmgss.zachd.duckdns.org/automatic/background/): a ROM draws and scrolls a 160×144 background from VRAM; pause to inspect it. Both tile maps, signed tile data and BGP are supported. This shows committed memory; window, sprites and scanline effects remain ahead. The converter offers this view with `--display background`.
+MBC1 cartridges can retain 8/32 KiB of cartridge RAM. Battery saves are session-only: reset or closing the page loses them.
 See [the roadmap](docs/ROADMAP.md) for supported behavior and remaining work.
 
 ## Development

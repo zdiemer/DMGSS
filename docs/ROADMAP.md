@@ -41,7 +41,8 @@
    word-packed CPU state, grouped automatic readers and complete manual banks.
    **MBC1 ROM banking:** 32 KiB–2 MiB type-01 cartridges without external RAM,
    bank-zero translation, address-line masking and retained bank selection.
-   Next: cartridge RAM, full bus timing and STOP. See [external-test status](COMPATIBILITY.md).
+   Cartridge RAM: types 02/03 retain 8/32 KiB, including enable and bank selection;
+   saves are session-only. Next: persistent saves, full bus timing and STOP. See [external-test status](COMPATIBILITY.md).
 4. **Started:** full 8 KiB writable VRAM and verified two-bitplane tile viewer.
    **LCD timing foundation:** LCDC/STAT/LY/LYC, fixed-duration scanlines,
    VBlank/STAT interrupt requests and LCD-driven HALT waits across banks.
@@ -60,7 +61,7 @@ Audio and persistent saves require separate feasibility research. HTML file
 inputs cannot expose ROM bytes to CSS: local import needs a JS loader or an
 external conversion step. **Shipped:** offline Python conversion plus a native
 HTML upload/download form. Both generate a self-contained HTML/CSS page for
-small test programs, unbanked 32 KiB ROMs or ROM-only MBC1 up to 2 MiB,
+small test programs, unbanked 32 KiB ROMs or MBC1 up to 2 MiB with supported RAM wiring,
 regardless of byte density.
 The converter never executes the program; importing does not imply game
 compatibility. See [the converter](CONVERTER.md). No full-speed promise.

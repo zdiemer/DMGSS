@@ -935,3 +935,35 @@ slots: they occupy disjoint elements, and the typed slots do not inherit. This
 saves 512 global property registrations without changing retained state.
 These changes do not add cartridge RAM, expand accepted mapper types,
 or establish game compatibility.
+
+## MBC1 cartridge RAM (0.32.0)
+
+Types 02/03 declare 8 or 32 KiB RAM. The larger RAM wiring is accepted only
+with ROM at most 512 KiB; 1/2 MiB ROM boards dedicate the upper address lines
+to ROM and retain a single 8 KiB RAM bank. Type 01 still allocates no RAM.
+All cartridge bytes are ordinary CSS state. Physical storage uses 16-bit
+`cram65536` through `cram98302` words, outside the logical 16-bit CPU address
+space so it cannot alias WRAM or VRAM. Each bus lane translates A000–BFFF
+independently. Mode 0 selects bank 0; mode 1 selects the upper register only
+on 32 KiB RAM. An 8 KiB chip always uses bank 0.
+
+Writes anywhere in 0000–1FFF retain an enable bit: low nibble A enables,
+anything else disables. Disabled reads return FF and writes retire without
+changing RAM. FF is a deterministic approximation of open bus, not electrical
+bus emulation. Word transfers preserve the existing atomic validation and
+final-write priority. Both lanes use old mapper state; subsequent fetch pages
+use committed state, including instructions executing from cartridge RAM.
+
+The enable bit and every physical RAM word participate in the same retained
+banks as CPU state. Automatic/Streaming use persistent scroll cells; Manual
+uses native bit inputs. RAM is allocated only for cartridges that declare it.
+Reader groups expand with state size to keep all 128 stages below the browser's
+512-element nesting limit. With 8 KiB cartridge RAM, generated Automatic has
+25,001 cells and Manual has 199,399 bits per bank (398,808 inputs with controls).
+At 32 KiB these become 49,577 cells and 396,007 bits per bank (792,024 inputs).
+These are large documents; physical browser/server resources still constrain
+execution despite having no fixed upload-byte cap.
+
+Battery-backed type 03 currently has exactly the same lifetime as type 02:
+RAM lasts only in the page. Reset or closing it loses the save. Conversion does
+not import saves, persist ROMs, or calculate initial RAM from game instructions.

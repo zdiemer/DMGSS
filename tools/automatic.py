@@ -13,8 +13,9 @@ def modulus(name):
     if name == 'mbc-bank': return 32
     if name == 'mbc-high': return 4
     if name == 'mbc-mode': return 2
+    if name == 'mbc-ram-enabled': return 2
     if name == 'joypad-lines': return 16
-    if name.startswith(('wram','vram')): return 65536
+    if name.startswith(('wram','vram','cram')): return 65536
     if name == 'lcd-dot': return 512
     if name == 'lcd-stat': return 2
     if name == 'serial-phase': return 512
@@ -49,7 +50,7 @@ def generate(rom, initial=None, arithmetic=True):
         units[unit] = members
         for lane, member in enumerate(members):
             fields[member] = (unit, lane)
-    persistent = {unit for unit in units if unit.startswith(('wram', 'vram'))}
+    persistent = {unit for unit in units if unit.startswith(('wram', 'vram', 'cram'))}
     # Offset zero means never materialized; offsets 1..65536 retain a word.
     # Once either bank materializes a word, keep both cells laid out forever.
     # Repeated display:none/restore can lose WebKit's timeline state even when
@@ -66,19 +67,22 @@ def generate(rom, initial=None, arithmetic=True):
                       if unit in persistent else
                       f'mod(({results[unit]}) - {starts[unit]} + {widths[unit]},{widths[unit]})')
                for unit in units}
-    # Each reader owns at most 256 raw timelines. Materialize decoded source and
+    # Bound reader nesting as cartridge RAM expands. Materialize decoded source and
     # inactive words through reusable local integers, then expose their values, rather than inheriting thousands of raw
     # animation values through every later reader and CPU stage.
-    batches = [list(units)[i:i+128] for i in range(0,len(units),128)]
+    reader_words = 128
+    while (len(units) + reader_words - 1) // reader_words > 100:
+        reader_words *= 2
+    batches = [list(units)[i:i+reader_words] for i in range(0,len(units),reader_words)]
     groups = [['select']] + [[f'b{bank}-{unit}' for unit in batch for bank in range(2)] for batch in batches]
     names = [name for group in groups for name in group]
     rules = [css, 'body[data-automatic] {timeline-scope:' + ','.join('--t-' + n for n in names) + ';}']
     for name in ('select', 'ready', 'enabled-copy'):
         rules.append(f'@property --{name} {{syntax:"<integer>";inherits:true;initial-value:0;}}')
     rules.append('body[data-automatic] .clock {--run:0;animation:none;} .auto-reader-0 {--select:round(var(--raw-0));} .auto-reader,.auto-seed {display:contents;}')
-    for i in range(256):
+    for i in range(reader_words * 2):
         rules.append(f'@property --raw-{i} {{syntax:"<number>";inherits:false;initial-value:0;}}')
-    for i in range(128):
+    for i in range(reader_words):
         for prefix in ('source-word','inactive-word','source-low','source-high'):
             rules.append(f'@property --{prefix}-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     keyframes = set()
