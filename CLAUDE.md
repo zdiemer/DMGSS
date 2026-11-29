@@ -47,7 +47,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   forms validate writability even for no-op results. Truncated prefixes trap.
 - Instruction fetch uses mapped ROM/RAM and validates every required byte.
   FF is RST 38, never a substitute for an unmapped fetch. HRAM ends at FFFE;
-  Serial registers FF01–FF02, timer registers FF04–FF07, IF (FF0F), IE (FFFF) and LCDC/STAT/SCY/SCX/LY/LYC plus BGP (FF47) are mapped; other I/O traps.
+  JOYP FF00, Serial registers FF01–FF02, timer registers FF04–FF07, IF (FF0F), IE (FFFF) and LCDC/STAT/SCY/SCX/LY/LYC plus BGP (FF47) are mapped; other I/O traps.
 - EI takes effect after the following retired instruction; DI cancels the delay,
   RETI enables immediately, and interrupt entry clears IME/delay. Preserve both
   latches and the HALT bug across banks. Pending low IE/IF bits wake HALT even
@@ -120,7 +120,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
   preserve upstream expectations and separate full-map retention tests.
-- Automatic mode has 16,631 scroll cells and grouped, non-inheriting raw timeline
+- Automatic mode has 16,637 scroll cells and grouped, non-inheriting raw timeline
   readers. Disable snapping on the source bank and whenever copying is disabled.
   WRAM/VRAM offset zero means never activated; 1..65,536 encode the word relative
   to its initial value. Once either bank activates a word, never hide its cells
@@ -131,7 +131,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   separate; peripheral fields are never paired.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
-  immutability during every bit save, and the 132,538-bit complete-bank check.
+  immutability during every bit save, and the 132,558-bit complete-bank check.
   Avoid inheriting unevaluated bit sums or thousands of raw animation values.
 - Browser memory is a release constraint: run full-map probes in an isolated
   browser process/container with a hard memory limit, not beside the workspace
@@ -233,3 +233,17 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   RAM/VRAM remain deterministic zero (no boot logo). Divider low=0 and internal
   LCD line153/dot4 are explicit phase approximations, not measured boot timing.
   Do not confuse a startup register profile with missing hardware/game support.
+
+- JOYP retains writable selection bits 4–5; bits 6–7 read high and the low
+  nibble is an active-low wired matrix. Retain the previous four lines, request
+  IF bit 4 only on falling edges, and honor atomic bus traps and explicit IF
+  write priority. Input/selection edges combine with timer/serial/LCD requests;
+  a held-low line cannot retrigger after acknowledgement or IF clearing.
+- Live button controls are native checkbox toggles in continuation modes. Their
+  requested byte is sampled into the inactive bank at output, not read by CPU
+  stages. Input changes must not replay the in-flight batch. Complete-bank
+  readiness includes the held byte and line latch. Quiescent HALT permits input
+  commits even with IE/IME off; pause/fault retain state. Manual users still copy
+  every changed bit. Compatible mode has JOYP semantics but no live controls.
+  Keep the batch latency and toggle behavior explicit; no switch bounce, SGB
+  packets, STOP wake or physical input timing is claimed.

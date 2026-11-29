@@ -4,12 +4,14 @@ No ROM execution happens here. Re-snapping moves the inactive bank's markers
 to the runtime result, then a one-pixel scroll cell commits the completed bank.
 """
 from work_memory import pack_initial
+from joypad import lines
 from cpu import RAM, machine, tile_css
 from portable import storage
 
 
 def modulus(name):
     if name == 'mbc-bank': return 32
+    if name == 'joypad-lines': return 16
     if name.startswith(('wram','vram')): return 65536
     if name == 'lcd-dot': return 512
     if name == 'lcd-stat': return 2
@@ -141,6 +143,7 @@ def generate(rom, initial=None, arithmetic=True):
     # wake on an enabled request or advance a live peripheral / pending reload.
     pending = ' + '.join(f'mod(round(down,var(--seed-m65295) / {1<<bit}),2) * mod(round(down,var(--seed-m65535) / {1<<bit}),2)' for bit in range(5))
     pending += ' + mod(round(down,var(--seed-m65287) / 4),2) + var(--seed-timer-reload) + round(down,var(--seed-m65282) / 128) * mod(var(--seed-m65282),2) + round(down,var(--seed-m65344) / 128)'
+    pending += ' + abs(var(--seed-joypad-held) - var(--joypad-requested,0)) + abs(var(--seed-joypad-lines) - (' + lines('mod(round(down,var(--seed-m65280) / 16),4)', 'var(--seed-joypad-held)') + '))'
     rules.append('.auto-output {--enabled-copy:calc(var(--run) * (1 - max(var(--seed-halted) * (1 - min(1,' + pending + ')), var(--seed-fault))));' +
                  '--ready:calc(1 - min(1, ' + ' + '.join(differences) + '));}')
     rules.append('body[data-automatic] .machine {' + ''.join(display) + '}')

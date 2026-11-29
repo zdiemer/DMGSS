@@ -105,7 +105,7 @@ validation of the new checkpoint mode below.
 ## Manual checkpoints (build 05)
 
 `/checkpoint/` feeds the same 128-stage arithmetic CPU from one of two reusable
-native HTML checkbox banks. Each bank stores 132,538 bits, including CPU registers,
+native HTML checkbox banks. Each bank stores 132,558 bits, including CPU registers,
 bookkeeping, peripheral state and 16,511 bytes of RAM/VRAM/HRAM. A commit checkbox selects the source bank.
 No DOM nodes are appended: every run uses the same inputs and CPU stages.
 
@@ -132,7 +132,7 @@ without raising the stage budget or precomputing a ROM execution trace.
 
 This is not automatic state capture: one tap/key activation is needed per
 changed bit, plus commit. The counter demo usually takes a few saves per batch;
-a program rewriting most of memory can require up to 132,538. Visually hidden storage
+a program rewriting most of memory can require up to 132,558. Visually hidden storage
 inputs hold their native checked state.
 There is no disk persistence. Reset/reload restores both banks to their defaults;
 pause keeps a partial copy and displays the last committed source state.
@@ -160,7 +160,7 @@ using touch input; current WebKit and Chromium receive the full regression suite
 with CSS scroll snapping and scroll-driven animations. No click sequence, script,
 server request or precomputed ROM trace clocks the machine after Run.
 
-There are two banks of 8,315 scroll cells plus one commit cell (16,631 total),
+There are two banks of 8,318 scroll cells plus one commit cell (16,637 total),
 covering 8,378 CPU, memory and peripheral fields. Adjacent physical RAM bytes
 share one 16-bit cell; CPU reads and writes remain byte-addressed. Each cell's native vertical scroll offset stores an integer. A marker
 is positioned at the desired value in pixels; mandatory scroll snapping moves
@@ -765,7 +765,7 @@ Both use the page-first decoder and the same 256 typed write slots. Two-byte
 accesses validate both addresses before either lane commits, including the
 9FFF/A000 boundary. Only the first tile's 16 bytes are decoded for the viewer.
 
-Automatic mode has 16,631 cells, with 64 words per reader. Packed WRAM/VRAM
+Automatic mode has 16,637 cells, with 64 words per reader. Packed WRAM/VRAM
 reserve offset zero for a cell that has never activated. Offsets 1..65,536
 encode one plus the word's difference from its initial value modulo 65,536.
 Once either bank has a nonzero offset, both cells remain laid out permanently,
@@ -778,7 +778,7 @@ active; no extra cells or inherited fields are needed. The copy target preserves
 activation, and readiness checks the complete encoded offset before committing.
 Regression tests leave execution unobserved for two minutes before checking
 rewritten RAM and post-HALT retention with both zero and nonzero initial words.
-Manual mode has 132,538 bits per bank (265,078 inputs including power/commit).
+Manual mode has 132,558 bits per bank (265,126 inputs including power/commit and eight joypad controls).
 Reader groups of 64 and comparison groups of 256 keep the complete document
 below the browser's nesting limit. Readers seed next-state fields directly without retaining a second source alias
 for every word. Bank phase is non-inheriting; the named checkpoint-bank ancestor
@@ -831,3 +831,29 @@ full live view exceeded WebKit’s 6 GiB browser cap, even with reduced DOM and
 materialized shades. Compatible and Manual show their stable committed view.
 This display gating never hides storage cells or changes CPU/peripheral clocks.
 Continuous background updates remain a performance milestone.
+
+## Joypad input (build 0.27)
+
+FF00 stores bits 4–5 and reads an active-low four-line button matrix; bits 6–7
+read high. Both selected groups combine on each line. The CPU retains the held
+button byte and previous line nibble, and requests IF bit 4 on high-to-low edges.
+CPU writes can change selection and cause a new edge. Explicit IF writes win
+over concurrent peripheral requests, while acknowledgement precedes new edges.
+Reads observe the sampled buttons; pause/fault/atomic access traps freeze updates.
+
+Native checkboxes request a held-button byte outside the CPU pipeline. At a
+continuation output, that byte replaces only the next input value being copied;
+CPU stages continue reading the source bank's snapshot. The full readiness check
+includes both input fields, so changing a control while saving cannot partially
+commit input. A quiescent HALT can commit changed buttons even with IE/IME off,
+then the next batch detects the line edge. No code runs in the browser to handle
+buttons or write state. Manual inputs use the same snapshot rule with explicit
+bit copying. Compatible mode has no retained continuation and no live controls.
+
+Tests cover all 256 held masks and four selections, every selection-write byte,
+line-edge combinations, CPU reads/word accesses, IF precedence, concurrent
+hardware requests, native keyboard/touch changes, HALT wakeup, pause and manual
+source immutability. This is a sampled digital model: switch bounce, settling,
+SGB packets, STOP wake and sub-instruction input timing remain unimplemented.
+References: [JOYP](https://gbdev.io/pandocs/Joypad_Input.html) and
+[interrupt sources](https://gbdev.io/pandocs/Interrupt_Sources.html).

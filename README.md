@@ -11,7 +11,8 @@ The current build executes original embedded ROMs on a CSS CPU supporting 243 un
 16-bit register pairs, indirect addressing, stack/subroutines, the complete 8-bit ALU, decimal adjustment, arithmetic flags, branches and 8 KiB of work RAM with the E000–FDFF echo mirror, plus 127 bytes of high RAM.
 Power on to run it; the screen reports success or a CPU trap. Tile lab runs a
 second original ROM that sets BGP and copies a four-shade tile from ROM data into 16 bytes of VRAM using pointers. Stack lab exercises nested calls and saved registers. The full
-PPU, joypad interrupt sources and game compatibility remain ahead.
+PPU and game compatibility remain ahead.
+[Try Joypad lab](https://dmgss.zachd.duckdns.org/automatic/joypad/): native toggle buttons wake an original ROM through JOYP interrupts. Tap to hold, tap again to release; inputs are sampled at continuation boundaries. Compatible mode has no live controls.
 [Try LCD timing](https://dmgss.zachd.duckdns.org/automatic/lcd/): a ROM waits for scanline 2 and wakes through a STAT interrupt. LCDC/STAT/LY/LYC and VBlank requests use fixed-duration scanlines; scanline pixel capture remains ahead.
 [Try VRAM lab](https://dmgss.zachd.duckdns.org/automatic/video/): copy a tile from the last VRAM page across a checkpoint. All 8 KiB are retained.
 
