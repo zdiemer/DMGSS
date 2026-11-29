@@ -79,7 +79,7 @@ test('manual input is retained without replay while saving bits',async({page})=>
 for(const decoder of ['math','native'])test(`JOYP CPU edge and atomic bus contracts with ${decoder}`,async({page},info)=>{
   test.skip(decoder==='native'&&info.project.name==='webkit-mobile','Native CSS if() is Chromium-only');
   const cases=JSON.parse(await fs.readFile('dist/tests/joypad/cpu-cases.json','utf8'));
-  await page.goto(`/tests/joypad/${decoder}.html`);await page.locator('label[for="power"]').click();
+  await page.goto(`/tests/joypad/${decoder}.html`);await page.locator('#power').check({timeout:30000});
   for(const c of cases)expect(await read(page,Object.keys(c.expect),'#'+c.name),c.name).toEqual(c.expect);
 });
 test('downloaded input cartridge runs offline and resets native controls',async({page},info)=>{
