@@ -5,7 +5,7 @@ from cpu import machine, tile_css
 STEPS = 128
 
 
-def storage(states, initialize=True):
+def storage(states, initialize=True, phased=False):
     declarations, read, execute, defaults = [], [], [], []
     pages = {}
     for name, (initial, expression) in states.items():
@@ -44,6 +44,8 @@ def storage(states, initialize=True):
         commits = ''.join(f'--{name}:var(--next-{name});' for name in names)
         write_css += f'\n@container {condition} {{.pipeline-execute > .pipeline-read {{' + commits + '}}'
     seed = '\nbody {' + ''.join(defaults) + '}' if initialize else ''
+    if phased:
+        write_css = write_css.replace('.pipeline-read > .pipeline-execute', '.pipeline-data > .pipeline-execute')
     return write_css + '\n'.join(declarations) + seed + '\n.pipeline-read {' + ''.join(read) + '}\n.pipeline-execute {' + ''.join(execute) + '}\n'
 
 
@@ -51,15 +53,16 @@ def storage(states, initialize=True):
 def stylesheet(rom, initial=None):
     def seeded(definitions):
         seeds = pack_initial(initial)
-        return storage({name: (seeds.get(name,value), expression) for name,(value,expression) in definitions.items()})
-    css = machine(rom, seeded, arithmetic=True)
+        return storage({name: (seeds.get(name,value), expression) for name,(value,expression) in definitions.items()}, phased=True)
+    css = machine(rom, seeded, arithmetic=True, phased=True)
     # The instruction decoder operates at every generic execution stage.
     css = css.replace('\n.machine {', '\n.pipeline-read {')
     return css + tile_css(arithmetic=True)
 
 
-def wrap(html, steps=STEPS):
+def wrap(html, steps=STEPS, phased=True):
     """Repeat generic CPU stages, not ROM-dependent states or instruction traces."""
-    opening = ''.join(f'<div class="pipeline-read" data-stage="{i}"><div class="pipeline-execute">' for i in range(steps))
+    data = '<div class="pipeline-data">' if phased else ''
+    opening = ''.join(f'<div class="pipeline-read" data-stage="{i}">{data}<div class="pipeline-execute">' for i in range(steps))
     html = html.replace('<div class="clock"><div class="machine">', '<div class="clock">' + opening + '<div class="pipeline-read machine">')
-    return html.replace('</div></div>\n    </section>', '</div>' + '</div></div>' * steps + '</div>\n    </section>')
+    return html.replace('</div></div>\n    </section>', '</div>' + '</div>' * ((3 if phased else 2) * steps) + '</div>\n    </section>')

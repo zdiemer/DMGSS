@@ -152,7 +152,7 @@ def cases():
     return result
 
 
-def build(out):
+def build(out, phased=True):
     datasets = cases()
     for vectors in datasets.values():
         for case in vectors:
@@ -162,7 +162,7 @@ def build(out):
     for arithmetic, mode in [(True,'math'), (False,'native')]:
         root = out / mode
         root.mkdir(parents=True, exist_ok=True)
-        css = machine(FixtureROM(), storage, arithmetic=arithmetic, work_words=FIXTURE_WORDS, video_words=range(0x8000,0x8010,2), accelerated=False)
+        css = machine(FixtureROM(), lambda definitions: storage(definitions, phased=phased), arithmetic=arithmetic, work_words=FIXTURE_WORDS, video_words=range(0x8000,0x8010,2), accelerated=False, phased=phased, paged_rom=False)
         css = css.replace('\n.machine {', '\n.pipeline-read {')
         (root / 'machine.css').write_text(css)
         for source, vectors in datasets.items():
@@ -177,7 +177,9 @@ def build(out):
                             'input-address2':(case['initial']['pc']+2)%65536 if 'upper' in case else -1,
                             'input-opcode':case['opcode'], 'input-byte':case['byte'], 'input-upper':case.get('upper',0)}
                     inline = ''.join(f'--{k}:{v};' for k,v in seed.items())
-                    html.append(f'<section style="{inline}"><div class="pipeline-read"><div class="pipeline-execute"><div class="pipeline-read result" data-index="{index}">case {index}</div></div></div></section>')
+                    data_open = '<div class="pipeline-data">' if phased else ''
+                    data_close = '</div>' if phased else ''
+                    html.append(f'<section class="pipeline-seed" style="{inline}"><div class="pipeline-read">{data_open}<div class="pipeline-execute"><div class="pipeline-read result" data-index="{index}">case {index}</div></div>{data_close}</div></section>')
                 html.append('</body></html>')
                 (root / f'{source}-{offset//CHUNK}.html').write_text(''.join(html))
     return datasets

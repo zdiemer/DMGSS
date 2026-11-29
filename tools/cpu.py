@@ -216,7 +216,7 @@ def instruction_set():
     return ops
 
 
-def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_WORDS, accelerated=True):
+def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_WORDS, accelerated=True, phased=False, paged_rom=True):
     memory_words = (*video_words, *work_words)
     choose = choose_math if arithmetic else choose_native
     timer_expr, timer_states = circuit(choose, equals)
@@ -242,24 +242,29 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     rom = rom if isinstance(rom, ROM) else ROM(rom, compact=False)
     rom.lookup_expr.clear()
     memory_expr, native_memory = {}, {}
+    from paged_bus import PagedBus
+    bus = PagedBus(rom, choose_math, memory_words, word_name, rom_queries=paged_rom) if phased else None
     def lookup(key, extra, valid):
         prefix = f'ram-{key}'
         memory_expr[prefix+'-index'] = f'calc(round(down,var(--{key}) / 2))'
         memory_expr[prefix+'-weight'] = f'calc(1 + 255 * mod(var(--{key}),2))'
         memory_expr[prefix+'-page'] = f'calc(round(down,var(--{key}) / 256))'
         memory_expr[prefix+'-slot'] = f'calc(mod(round(down,var(--{key}) / 2),128))'
-        pages = {}
-        for address in memory_words:
-            pages.setdefault(address // 256, {})[(address // 2) % 128] = f'var(--{word_name(address)})'
-        # Native conditions select a page before its word: at most 64 + 128
-        # comparisons, instead of a flat chain of 8,192 style conditions.
-        native_lookup = choose_native(prefix+'-page', {
-            page: choose_native(prefix+'-slot', words, 0) for page, words in pages.items()}, 0)
-        memory_expr[prefix+'-word'] = choose_math(prefix+'-index', {a//2:f'var(--{word_name(a)})' for a in memory_words}, 0) if arithmetic else native_lookup
-        if arithmetic and accelerated:
-            native_memory[prefix+'-word'] = native_lookup
+        if phased:
+            memory_expr[prefix+'-word'] = '0'
+        else:
+            pages = {}
+            for address in memory_words:
+                pages.setdefault(address // 256, {})[(address // 2) % 128] = f'var(--{word_name(address)})'
+            # Native conditions select a page before its word: at most 64 + 128
+            # comparisons, instead of a flat chain of 8,192 style conditions.
+            native_lookup = choose_native(prefix+'-page', {
+                page: choose_native(prefix+'-slot', words, 0) for page, words in pages.items()}, 0)
+            memory_expr[prefix+'-word'] = choose_math(prefix+'-index', {a//2:f'var(--{word_name(a)})' for a in memory_words}, 0) if arithmetic else native_lookup
+            if arithmetic and accelerated:
+                native_memory[prefix+'-word'] = native_lookup
         memory_expr[prefix+'-byte'] = f'calc(mod(round(down,var(--{prefix}-word) / var(--{prefix}-weight)),256))'
-        selected = rom.lookup(key, choose, extra, valid)
+        selected = bus.lookup(key, extra, valid) if bus else rom.lookup(key, choose, extra, valid)
         inside = f'(max(0,min(1,var(--{key}) - {WRAM_START-1},{WRAM_END} - var(--{key}))) + max(0,min(1,var(--{key}) - {VIDEO_START-1},{VIDEO_END} - var(--{key}))))'
         return f'calc(({selected}) * (1 - {inside}) + var(--{prefix}-byte) * {inside})'
     props = {'opcode': 0, 'raw-opcode': 0, 'exec-pc': 256, 'duration': 0,
@@ -393,7 +398,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     same_word = 'max(0,1 - abs(var(--ram-bus-address-index) - var(--ram-bus-address2-index)))'
     memory_expr['ram-write-low'] = f'calc(var(--ram-bus-address-word) + var(--ram-delta) + var(--word) * {same_word} * var(--ram-delta2))'
     memory_expr['ram-write-high'] = f'calc(var(--ram-bus-address2-word) + var(--ram-delta2) + {same_word} * var(--ram-delta))'
-    css += '\n' + '\n'.join(f'@property --{name} {{syntax:"<integer>";inherits:{"true" if name in ("ram-bus-address-page","ram-bus-address2-page","ram-bus-address-index","ram-bus-address2-index","ram-delta","ram-delta2","ram-write-low","ram-write-high") else "false"};initial-value:0;}}' for name in memory_expr)
+    css += '\n' + '\n'.join(f'@property --{name} {{syntax:"<integer>";inherits:{"true" if phased or name in ("ram-bus-address-page","ram-bus-address2-page","ram-bus-address-index","ram-bus-address2-index","ram-delta","ram-delta2","ram-write-low","ram-write-high") else "false"};initial-value:0;}}' for name in memory_expr)
     expr.update(memory_expr)
     # ROM helpers belong to this combinational stage, not its descendants or banks.
     css += '\n' + '\n'.join(f'@property --{name} {{syntax:"<integer>";inherits:false;initial-value:0;}}' for name in rom.lookup_expr)
@@ -413,8 +418,8 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     expr['hardware-if'] = 'calc(var(--serial-if) + var(--lcd-vblank6) * (1 - mod(var(--serial-if),2)) + 2 * var(--lcd-request6) * (1 - mod(round(down,var(--serial-if) / 2),2)) + 16 * var(--joypad-read-request) * (1 - mod(round(down,var(--serial-if) / 16),2)))'
     expr['lcd-final-if'] = 'calc(var(--hardware-if) + 2 * var(--lcd-write-request) * (1 - mod(round(down,var(--hardware-if) / 2),2)))'
     expr['joypad-final-if'] = 'calc(var(--lcd-final-if) + 16 * var(--joypad-write-request) * (1 - mod(round(down,var(--lcd-final-if) / 16),2)))'
-    css += '\n.machine {' + ''.join(f'--{k}:{v};' for k, v in expr.items()) + '}\n'
-    if native_memory:
+    css += bus.emit(expr) if bus else '\n.machine {' + ''.join(f'--{k}:{v};' for k, v in expr.items()) + '}\n'
+    if native_memory and not phased:
         css += f'\n@supports {NATIVE_SUPPORT} {{\n.machine {{' + ''.join(f'--{k}:{v};' for k,v in native_memory.items()) + '}\n}\n'
     states = {}
     stopped = 'style(--sleeping:1) or style(--fault:1)'

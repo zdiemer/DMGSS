@@ -23,12 +23,12 @@ def generate(rom, initial=None):
     def storage(definitions):
         definitions = {name:(initial.get(name,value),expression) for name,(value,expression) in definitions.items()}
         states.update(definitions)
-        return pipeline_storage(definitions, initialize=False)
-    css = machine(rom,storage,arithmetic=True).replace('\n.machine {','\n.pipeline-read {')
+        return pipeline_storage(definitions, initialize=False, phased=True)
+    css = machine(rom,storage,arithmetic=True,phased=True).replace('\n.machine {','\n.pipeline-read {')
     rules = [css,tile_css(arithmetic=True)]
     names = list(states)
     positions = {name:i for i,name in enumerate(names)}
-    groups = [names[i:i+64] for i in range(0,len(names),64)]
+    groups = [names[i:i+256] for i in range(0,len(names),256)]
     bits = [(name,bit,(states[name][0] >> bit)&1) for name in states for bit in range(width(name))]
     count = len(bits)
     base, offset = {},0
@@ -41,10 +41,10 @@ def generate(rom, initial=None):
     rules.append('#commit:checked ~ .clock,#commit:checked ~ .clock .checkpoint-select {--bank-phase:1} .checkpoint-reader,.checkpoint-seed {display:contents} .copy-page {display:none}')
     # Unregistered raw bits are reset locally. Only active-bank bits affect
     # source readers; inactive-bank bits update the UI without touching CPU state.
-    rules.append('.checkpoint-reader {' + ''.join(f'--bit-{i}:0;' for i in range(1024)) + '}')
-    rules.append('.checkpoint-diff-execute {' + ''.join(f'--diff-bit-{i}:0;' for i in range(4096)) + '}')
+    rules.append('.checkpoint-reader {' + ''.join(f'--bit-{i}:0;' for i in range(4096)) + '}')
+    rules.append('.checkpoint-diff-execute {' + ''.join(f'--diff-bit-{i}:0;' for i in range(8192)) + '}')
     rules.append('.checkpoint-bit {display:none} .checkpoint-bit:target {display:block}')
-    for i in range(64):
+    for i in range(256):
         rules.append(f'@property --source-local-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     opening=[]
     # Keep a unique reader class per group: a shared class makes every reader
@@ -64,8 +64,8 @@ def generate(rom, initial=None):
                     checked=' checked' if bits[i][2] else ''
                     opening.append(f'<input class="sr-only checkpoint-bit" type=checkbox id={ident} tabindex=-1 autocomplete=off{checked}>')
                     read_rules[bank].append(f'#{ident}:checked ~ .checkpoint-reader-{g} {{--bit-{local}:1}}')
-                    diff_group=positions[name]//256
-                    diff_local=i-base[names[diff_group*256]]
+                    diff_group=positions[name]//512
+                    diff_local=i-base[names[diff_group*512]]
                     diff_rules[1-bank].append(f'#{ident}:checked ~ .checkpoint-reader-{g} .checkpoint-diff-execute-{diff_group} {{--diff-bit-{diff_local}:1}}')
                     diff_terms.append(f'var(--diff-bit-{diff_local}) * {1<<bit}')
                     terms.append(f'var(--bit-{local}) * {1<<bit}');local+=1
@@ -81,8 +81,8 @@ def generate(rom, initial=None):
     # source alias per word needlessly survives through the pipeline and UI.
     # Fold the UI comparison in small stages. Reuse local helper names rather
     # than registering a distinct global property for every RAM bit or word.
-    diff_groups = [names[i:i+256] for i in range(0,len(names),256)]
-    for i in range(256):
+    diff_groups = [names[i:i+512] for i in range(0,len(names),512)]
+    for i in range(512):
         for prefix in ('diff-target','diff-mask'):
             rules.append(f'@property --{prefix}-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     for name in ('diff-first','diff-selected'):

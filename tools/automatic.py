@@ -28,9 +28,9 @@ def generate(rom, initial=None, arithmetic=True):
 
     def collect(definitions):
         states.update(definitions)
-        return storage(definitions, initialize=False)
+        return storage(definitions, initialize=False, phased=True)
 
-    css = machine(rom, collect, arithmetic=arithmetic).replace('\n.machine {', '\n.pipeline-read {')
+    css = machine(rom, collect, arithmetic=arithmetic, phased=True).replace('\n.machine {', '\n.pipeline-read {')
     css = css.replace('calc(var(--ticks) + 1)', 'calc(mod(var(--ticks) + 1, 65536))')
     defaults = {name: (initial or {}).get(name, value) for name, (value, _) in states.items()}
     # Only ordinary physical RAM is packed. I/O and peripheral bookkeeping retain
@@ -64,19 +64,19 @@ def generate(rom, initial=None, arithmetic=True):
                       if unit in persistent else
                       f'mod(({results[unit]}) - {starts[unit]} + {widths[unit]},{widths[unit]})')
                for unit in units}
-    # Each reader owns at most 128 raw timelines. Materialize decoded source and
+    # Each reader owns at most 256 raw timelines. Materialize decoded source and
     # inactive words through reusable local integers, then expose their values, rather than inheriting thousands of raw
     # animation values through every later reader and CPU stage.
-    batches = [list(units)[i:i+64] for i in range(0,len(units),64)]
+    batches = [list(units)[i:i+128] for i in range(0,len(units),128)]
     groups = [['select']] + [[f'b{bank}-{unit}' for unit in batch for bank in range(2)] for batch in batches]
     names = [name for group in groups for name in group]
     rules = [css, 'body[data-automatic] {timeline-scope:' + ','.join('--t-' + n for n in names) + ';}']
     for name in ('select', 'ready', 'enabled-copy'):
         rules.append(f'@property --{name} {{syntax:"<integer>";inherits:true;initial-value:0;}}')
     rules.append('body[data-automatic] .clock {--run:0;animation:none;} .auto-reader-0 {--select:round(var(--raw-0));} .auto-reader,.auto-seed {display:contents;}')
-    for i in range(128):
+    for i in range(256):
         rules.append(f'@property --raw-{i} {{syntax:"<number>";inherits:false;initial-value:0;}}')
-    for i in range(64):
+    for i in range(128):
         for prefix in ('source-word','inactive-word','source-low','source-high'):
             rules.append(f'@property --{prefix}-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     keyframes = set()

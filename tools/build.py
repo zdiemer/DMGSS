@@ -431,5 +431,7 @@ if __name__ == '__main__':
         build_automatic(high_continuation(), ROOT / 'dist/automatic/tests/high-continuation')
         build(high_fill(), ROOT / 'dist/portable/tests/high-fill', bounded=True)
         build_automatic(high_fill(), ROOT / 'dist/automatic/tests/high-fill')
+        import paged_bus_fixtures
+        paged_bus_fixtures.build(ROOT / "dist/tests/bus")
         import conformance
         conformance.build(ROOT / "dist/tests/conformance")
