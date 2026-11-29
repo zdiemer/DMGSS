@@ -8,7 +8,7 @@ from collections import defaultdict
 from work_memory import word_name
 
 DMA = 0xFF46
-SOURCE_WORDS = 40  # Four bytes per non-retained <number> slot, exact below 2**32.
+SOURCE_WORDS = 40  # Four bytes per bounded, non-inheriting expression slot.
 ROM_PAGE_SPACE = 131072
 WIDTHS = {'dma-page': 8, 'dma-index': 8, 'dma-pending': 2}
 
@@ -55,11 +55,14 @@ def circuit(equals):
         'dma-index': (160, 'calc(var(--dma-restart) * var(--dma-new-count) + (1 - var(--dma-restart)) * (var(--dma-index) + var(--dma-old-count)))'),
         'dma-pending': (0, 'calc(var(--dma-hit) * 2 + (1 - var(--dma-hit)) * max(0,var(--dma-pending) - var(--dma-cycles)))'),
     }
+    # Evaluate the packed expression only inside each byte calculation. A
+    # typed intermediate can serialize large calc() results with rounded digits
+    # in Chromium, even when its registered syntax is <integer>.
     for i in range(160):
         old_hit=f'{clamp(f"{i+1} - var(--dma-index)")} * {clamp(f"var(--dma-index) + var(--dma-old-count) - {i}")}'
         new_hit=clamp(f"var(--dma-new-count) - {i}")
-        old_byte=f'mod(round(down,var(--do{i//4}) / {256**(i%4)}),256)'
-        new_byte=f'mod(round(down,var(--dn{i//4}) / {256**(i%4)}),256)'
+        old_byte=f'mod(round(down,var(--o{i//4}) / {256**(i%4)}),256)'
+        new_byte=f'mod(round(down,var(--n{i//4}) / {256**(i%4)}),256)'
         expr[f'dma-oam{i}'] = f'calc(({new_hit}) * ({new_byte}) + (1 - ({new_hit})) * (({old_hit}) * ({old_byte}) + (1 - ({old_hit})) * var(--m{0xFE00+i})))'
     return expr, states
 
@@ -72,10 +75,10 @@ def rom_words(rom,page):
 
 
 def source_pages(memory_words):
-    """Pack pairs of retained 16-bit RAM words into exact CSS number slots."""
+    """Pack two RAM words without materializing a lossy typed intermediate."""
     allocated=set(memory_words)
     def word(a):return f'var(--{word_name(a)})' if a in allocated else '65535'
-    return {page:tuple(f'{word(a)} + 65536 * {word(a+2)}'
+    return {page:tuple(f'{word(a)} + 65536*{word(a+2)}'
                       for a in range(page*256,page*256+160,4))
             for page in sorted({a//256 for a in allocated})}
 
@@ -86,7 +89,7 @@ def source_circuit(rom, memory_words, choose, phased):
     pages = source_pages(memory_words)
     for lane, source in [('old','var(--dma-page)'),('new',f'var(--m{DMA})')]:
         prefix=f'dma-{lane}'
-        slot_prefix='do' if lane=='old' else 'dn'
+        slot_prefix='o' if lane=='old' else 'n'
         # DMG pages E0..FF mirror C0..DF, including FE/FF (Mooneye sources-GS).
         logical=f'({source}) - 32 * {clamp(f"({source}) - 223")}'
         physical=rom.physical(f'({logical}) * 256')
@@ -101,7 +104,7 @@ def source_circuit(rom, memory_words, choose, phased):
         expressions[prefix+'-page']=expressions[prefix+'-page'][:-1] + f' + {ROM_PAGE_SPACE} * (1 - ({memory}) - ({cart})))'
         for i in range(SOURCE_WORDS):
             name=f'{slot_prefix}{i}'
-            declarations.append(f'@property --{name} {{syntax:"<number>";inherits:{"true" if not phased else "false"};initial-value:4294967295;}}')
+            declarations.append(f'@property --{name} {{syntax:"*";inherits:false;initial-value:4294967295;}}')
             roots.add(name)
             expressions[name]='4294967295'
         if phased:
@@ -112,7 +115,7 @@ def source_circuit(rom, memory_words, choose, phased):
                 values=rom_words(rom,page)
                 grouped[values].append(page+ROM_PAGE_SPACE)
             for values,group in grouped.items():
-                assigns=''.join(f'--{slot_prefix}{i}:'+ (value if value.isdigit() else f'calc({value})')+';' for i,value in enumerate(values) if value!='4294967295')
+                assigns=''.join(f'--{slot_prefix}{i}:'+ (value if value.lstrip('-').isdigit() else f'calc({value})')+';' for i,value in enumerate(values) if value!='4294967295')
                 if not assigns:continue
                 matches=' or '.join(f'style(--{prefix}-page:calc({page}))' for page in group)
                 rules.append(f'@container style(--{prefix}-reading:1) and style(--{prefix}-present:1) and ({matches}) {{.pipeline-read > .pipeline-data {{{assigns}}}}}')

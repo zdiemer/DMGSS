@@ -1036,9 +1036,12 @@ therefore update bytes from two source pages within one CPU operation.
 
 Source pages translate through the existing mapper. ROM and RAM selector spaces
 are separate, including large ROMs whose physical offsets overlap RAM addresses.
-The old and new sources each use 40 non-inheriting CSS `<number>` slots with four
-bytes per slot. Their maximum is 2^32−1, exactly representable as a CSS number;
-they are combinational values, never scroll or checkbox storage. Retained RAM
+The old and new sources each use 40 registered, non-inheriting `syntax:"*"`
+slots containing either four literal ROM bytes or a bounded expression over two
+RAM words. Each byte is extracted directly from that expression into an integer
+0–255. Do not materialize the packed expression as `<number>` or `<integer>`:
+Chromium can serialize large calculated values with rounded digits, corrupting
+low bytes. The expression slots never enter scroll or checkbox storage. Retained RAM
 continues to use 16-bit words, and retained OAM uses individual bytes.
 
 The two source tables are queried only when copying. OAM read/write timing uses

@@ -350,8 +350,11 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   existing instruction boundary; do not claim full CPU bus scheduling.
 - DMA sources use current mapper wiring, including DMG E0–FF -> C0–DF aliases
   and disabled/absent cartridge RAM returning FF. Keep ROM and RAM physical
-  selector spaces separate. Four-byte source slots use exact `<number>` values
-  up to 2^32−1; they are combinational, never retained storage.
+  selector spaces separate. Four-byte source slots use registered, non-inheriting
+  `syntax:"*"` expressions over two RAM words or literal ROM bytes. Extract each
+  byte directly: typed `<number>` and calculated `<integer>` intermediates can
+  round low digits in Chromium. Keep these expressions bounded and local; they
+  never become retained storage.
 - During DMA, HRAM and FF46 remain usable. OAM reads FF and discards writes
   while occupied, using the correct read/write lane offsets; other bus conflicts
   explicitly trap pending arbitration support. LCD-mode restrictions, OAM
