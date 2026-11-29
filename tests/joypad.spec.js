@@ -21,7 +21,10 @@ test('CPU JOYP reads select both groups and ignore low write bits',async({page})
 });
 for(const mode of ['automatic','streaming'])test(`native joypad buttons wake HALT in ${mode}`,async({page},info)=>{
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming requires CSS if()');test.setTimeout(600000);
-  await page.goto(`/tests/joypad/${mode}/`);await page.locator('.power-switch').click();
+  await page.goto(`/tests/joypad/${mode}/`);
+  expect(await page.locator('input').count()).toBe(9);
+  expect(await page.locator('.scroll-memory').count()).toBe(16637);
+  await page.locator('.power-switch').click();
   await expect.poll(()=>read(page,['ticks','halted','fault']),{timeout:180000,intervals:[1000,5000]}).toEqual({ticks:12,halted:1,fault:0});
   await page.locator('label[for="joy-right"]').click();
   await expect.poll(()=>read(page,['joypad-held','joypad-lines','ticks','m49154']),{timeout:180000,intervals:[1000,5000]}).toEqual({'joypad-held':1,'joypad-lines':15,ticks:12,m49154:0});
@@ -58,7 +61,9 @@ async function save(page,expected){
 test('manual input is retained without replay while saving bits',async({page})=>{
   // Bound real copying separately from each native action; hidden controls fail quickly.
   test.setTimeout(1200000);
-  await page.goto('/tests/joypad/checkpoint/');await page.locator('.power-switch').click();
+  await page.goto('/tests/joypad/checkpoint/');
+  expect(await page.locator('input').count()).toBe(265126);
+  await page.locator('.power-switch').click();
   const first={ticks:12,pc:354,m49152:0,m49154:0};
   expect(await read(page,Object.keys(first))).toEqual(first);
   await page.locator('label[for="joy-a"]').click();

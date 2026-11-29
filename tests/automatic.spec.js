@@ -30,7 +30,7 @@ test('automatic state advances beyond 1,000 instructions with one input, then pa
   test.setTimeout(1200000);
   await page.goto('/automatic/');
   expect(await page.locator('script').count()).toBe(0);
-  expect(await page.locator('input').count()).toBe(1);
+  expect(await page.locator('input').count()).toBe(9); // Power and eight native button toggles.
   expect(await page.locator('.scroll-memory').count()).toBe(16637);
   expect(await page.locator('.pipeline-execute').count()).toBe(128);
   const nodes = await page.locator('*').count();
