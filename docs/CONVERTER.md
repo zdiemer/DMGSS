@@ -1,7 +1,7 @@
 # ROM conversion
 
 [Open the loader](https://dmgss.zachd.duckdns.org/convert/) using the existing
-homelab login. Select a file, its layout, execution mode and display, then choose
+homelab login. Select a .gb cartridge or ZIP, its layout, execution mode and display, then choose
 **Convert & run** or **Download HTML**. The original sample ROM linked in the
 loader exercises nested subroutines; after Run it halts at 53 instructions,
 with A=165 and SP=49216. It includes no Nintendo logo or boot ROM and is an
@@ -32,6 +32,7 @@ Python 3.11+ is sufficient; the converter itself has no third-party dependencies
 
 ```sh
 python3 tools/convert.py demo.gb --display background -o demo.html
+python3 tools/convert.py demo.zip --mode automatic -o demo.html
 python3 tools/convert.py demo.bin --format raw --mode automatic -o demo.html
 ```
 
@@ -71,7 +72,13 @@ to inspect the background; CPU progress remains visible while running.
   32 MiB (Automatic) and 144 MiB (Manual). Full work and video RAM make even small programs
   large documents; manual pages can be slow on memory-constrained devices.
   The 128 KiB MBC1 budgets are 40, 52 and 160 MiB respectively.
-- Server requests are limited to 192 KiB including multipart/form overhead.
+- Uploads have no fixed byte cap. File parts stream to temporary memory-backed files.
+  ZIPs must contain exactly one regular `.gb` member (case-insensitive); folders
+  and unrelated files are ignored, including macOS resource-fork metadata.
+  Archive paths are never extracted. Encrypted, damaged or ambiguous archives
+  are rejected. Reset and downloaded HTML contain the selected cartridge only.
+  Physical server storage, processing time and browser memory remain finite;
+  removing an upload cap does not implement larger cartridge hardware.
 - PC starts at 0100; CPU registers including SP start at zero. IF reads E0, SC reads 7E and
   TAC reads F8 initially because their unused bits read as one; IE and IME are zero. No boot ROM or
   post-boot state is synthesized. The CPU still supports 243 unprefixed and 256 CB-prefixed instructions, 8 KiB
@@ -86,6 +93,9 @@ to inspect the background; CPU progress remains visible while running.
   startup quirks, STAT write glitches and VRAM/OAM bus restrictions are absent.
   Larger cartridge banking, cartridge RAM, full graphics, cable peers, joypad and audio are unimplemented. Unknown instructions and unmapped
   accesses trap. HALTED means the program halted, not that a game is compatible.
+
+ZIP handling is also available offline and needs only the Python standard library.
+The server additionally uses Werkzeug to stream multipart file uploads.
 
 The online result is also self-contained for execution. Reset resubmits its
 embedded bytes for fresh conversion; Load another ROM returns to the picker.
@@ -120,5 +130,5 @@ and the next instruction sees a successful bank write. See [MBC1](https://gbdev.
 
 
 BGP (FF47) is now available to imported ROMs, with an initial value of zero.
-The tile viewer applies its background shade mappings. This does not add a
-160×144 renderer or game compatibility; conversion still only encodes ROM data.
+The tile viewer applies its background shade mappings. The optional background view renders 160×144 pixels from committed memory;
+it does not establish game compatibility. Conversion still only encodes ROM data.

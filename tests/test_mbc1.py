@@ -9,7 +9,6 @@ from urllib.parse import urlencode
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from convert import ConversionError, convert, load_rom
 from mbc1 import sample_rom
-from server import MAX_REQUEST
 
 
 class MBC1Tests(unittest.TestCase):
@@ -30,7 +29,7 @@ class MBC1Tests(unittest.TestCase):
         data[0x143]=0;data[0x147:0x14A]=bytes([1,2,0])
         reset=urlencode({'payload':base64.urlsafe_b64encode(data).decode(),'name':'x'*80,
                          'format':'gb','mode':'checkpoint','display':'background','delivery':'open'}).encode()
-        self.assertLess(len(reset),MAX_REQUEST)
+        self.assertGreater(len(reset),len(data))  # Native reset retains every byte.
         for mode,limit in [('portable',40),('automatic',52),('checkpoint',160)]:
             with self.subTest(mode=mode):
                 page=convert(data,'max.gb','gb',mode,online=True,display='background')
