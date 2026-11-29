@@ -22,7 +22,7 @@ jobs:
       matrix:
         project: [desktop, chromium-mobile, webkit-mobile]
         suite: [compute, automatic, checkpoint, integration, background]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
         exclude:
           - {suite: background, shard: 2}
           - {suite: background, shard: 3}
@@ -31,10 +31,27 @@ jobs:
           - {suite: automatic, shard: 4}
           - {suite: checkpoint, shard: 3}
           - {suite: checkpoint, shard: 4}
+          - {suite: background, shard: 5}
+          - {suite: background, shard: 6}
+          - {suite: background, shard: 7}
+          - {suite: background, shard: 8}
+          - {suite: automatic, shard: 5}
+          - {suite: automatic, shard: 6}
+          - {suite: automatic, shard: 7}
+          - {suite: automatic, shard: 8}
+          - {suite: checkpoint, shard: 5}
+          - {suite: checkpoint, shard: 6}
+          - {suite: checkpoint, shard: 7}
+          - {suite: checkpoint, shard: 8}
+          - {suite: compute, shard: 5}
+          - {suite: compute, shard: 6}
+          - {suite: compute, shard: 7}
+          - {suite: compute, shard: 8}
         # Manual transfers alone can take 26 minutes on shared runners. Keep
-        # each retention file independent. Full-map CPU/integration suites
-        # exceed an hour with two shards; split them four ways without changing
-        # coverage or the one-browser-per-runner memory bound.
+        # each retention file independent. Full-map compute suites keep four
+        # shards. Integration now exceeds 80 minutes
+        # with four shards; split it eight ways while preserving every test and
+        # the one-browser-per-runner memory bound.
         include:
           - suite: compute
             total_shards: 4
@@ -49,7 +66,7 @@ jobs:
             total_shards: 1
             file_filter: '(^|/)background\.spec\.js$'
           - suite: integration
-            total_shards: 4
+            total_shards: 8
             file_filter: '(^|/)(?!(cpu|conformance|portable|automatic|checkpoint|background)\.spec\.js$)[^/]+\.spec\.js$'
     steps:
       - uses: actions/checkout@v4
@@ -85,6 +102,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: pip install -r requirements.txt
       - run: python3 -m unittest discover -s tests -p 'test_*.py' -v
   chart:
     runs-on: ubuntu-latest

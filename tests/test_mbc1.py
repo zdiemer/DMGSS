@@ -1,15 +1,12 @@
-import base64
 import hashlib
 import json
 from pathlib import Path
 import random
 import sys
 import unittest
-from urllib.parse import urlencode
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from convert import ConversionError, convert, load_rom
 from mbc1 import sample_rom
-from server import MAX_REQUEST
 
 
 class MBC1Tests(unittest.TestCase):
@@ -25,12 +22,9 @@ class MBC1Tests(unittest.TestCase):
         data=bytearray(262144);data[0x147:0x14A]=bytes([1,3,0])
         with self.assertRaises(ConversionError):load_rom(data,'gb')
 
-    def test_largest_dense_documents_and_reset_budget(self):
+    def test_largest_supported_dense_documents(self):
         data=bytearray(random.Random(20).randbytes(131072))
         data[0x143]=0;data[0x147:0x14A]=bytes([1,2,0])
-        reset=urlencode({'payload':base64.urlsafe_b64encode(data).decode(),'name':'x'*80,
-                         'format':'gb','mode':'checkpoint','display':'background','delivery':'open'}).encode()
-        self.assertLess(len(reset),MAX_REQUEST)
         for mode,limit in [('portable',40),('automatic',52),('checkpoint',160)]:
             with self.subTest(mode=mode):
                 page=convert(data,'max.gb','gb',mode,online=True,display='background')

@@ -86,3 +86,21 @@ The user confirmed the automatic counter keeps advancing in their iOS Chrome
 setup. Other features, pause/resume and broader device coverage remain unverified
 on actual iOS. Practical game speed remains open; this is not a complete
 Game Boy emulator. See [automatic storage](ARCHITECTURE.md#automatic-scroll-storage-build-06).
+
+## Commercial-game target
+
+The target is a commercial DMG game running from a `.gb` or ZIP upload, with
+working display and controls in the HTML/CSS runtime. Acceptance needs actual
+native-input gameplay, not merely successful conversion or a CPU diagnostic.
+Use a user-provided cartridge for the final check; do not commit commercial ROMs.
+
+- ZIP/GB intake: streaming uploads without a fixed byte cap; exactly one selected
+  `.gb` member, request-local cleanup, native reset and offline downloads.
+- Remove unsupported cartridge-bank ceilings through implemented mapper behavior
+  and scalable ROM lookup, not by silently accepting inaccessible data.
+- Add DMG post-boot initialization, required I/O, joypad, OAM and DMA.
+- Add window/sprites and a continuously useful display, then address CPU/display
+  throughput. The current paused memory view and slow full-bank copies are not
+  a playable-game result.
+- Run independent hardware tests plus the selected game's boot, menus and input.
+  Record remaining timing/audio/save limitations explicitly.

@@ -4,15 +4,19 @@ import argparse
 import base64
 import hashlib
 import html
+import io
+import lzma
+import zlib
 from pathlib import Path
 import re
 import tempfile
+import stat
+import zipfile
 
 from rom import ROM
 from build import build, build_automatic, build_checkpoint
 from background import install as install_background
 
-MAX_ROM = 131072
 MAX_RAW = 4096
 MODES = {'portable': 'Compatible · 128 instructions', 'automatic': 'Automatic continuation',
          'checkpoint': 'Manual checkpoints', 'streaming': 'Streaming · one instruction per commit'}
@@ -28,22 +32,75 @@ class ConversionError(ValueError):
     pass
 
 
+def validate_header(header, length):
+    if length < 0x150 or len(header) < 0x150:
+        raise ConversionError('Game Boy image is missing its cartridge header.')
+    if header[0x147] not in (0, 1) or header[0x149] != 0:
+        raise ConversionError('Only ROM ONLY (type 00) or MBC1 without RAM (type 01, RAM size 00) are supported.')
+    if header[0x148] not in (0, 1, 2):
+        raise ConversionError('This cartridge needs larger ROM banking that is not implemented yet (currently 32–128 KiB). This is a hardware limitation, not an upload limit.')
+    if length != 32768 << header[0x148]:
+        raise ConversionError('ROM length must match its cartridge header (32, 64 or 128 KiB).')
+    if header[0x147] == 0 and header[0x148] != 0:
+        raise ConversionError('ROM ONLY cartridges must be 32 KiB; larger images require MBC1.')
+    if header[0x143] & 0xC0 == 0xC0:
+        raise ConversionError('Game Boy Color-only cartridges are not supported.')
+
+
+def read_source(source, name, format):
+    """Read one cartridge, without extracting archive paths or unused members.
+
+    File uploads and CLI inputs are seekable streams. Validate the cartridge's
+    hardware and declared length before reading/decompressing its full contents.
+    Archive size is independent of cartridge size: unrelated files stay packed.
+    """
+    if isinstance(source, (bytes, bytearray)):
+        source = io.BytesIO(source)
+    source.seek(0, 2)
+    length = source.tell()
+    source.seek(0)
+    magic = source.read(4)
+    source.seek(0)
+    if format == 'gb' and (str(name).lower().endswith('.zip') or (magic.startswith(b'PK') and zipfile.is_zipfile(source))):
+        try:
+            with zipfile.ZipFile(source) as archive:
+                candidates = [entry for entry in archive.infolist()
+                              if not entry.is_dir() and entry.filename.lower().endswith('.gb')
+                              and '__MACOSX' not in entry.filename.replace('\\', '/').split('/')
+                              and not entry.filename.replace('\\', '/').rsplit('/', 1)[-1].startswith('._')]
+                if len(candidates) != 1:
+                    raise ConversionError('Choose a ZIP containing exactly one .gb cartridge. Other files are ignored.')
+                entry = candidates[0]
+                if entry.flag_bits & 1:
+                    raise ConversionError('Password-protected ZIP cartridges are not supported.')
+                if stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG):
+                    raise ConversionError('The ZIP cartridge must be a regular file.')
+                with archive.open(entry) as cartridge:
+                    header = cartridge.read(0x150)
+                    validate_header(header, entry.file_size)
+                    data = header + cartridge.read()
+                return data, display_name(entry.filename)
+        except (zipfile.BadZipFile, EOFError, RuntimeError, NotImplementedError, zlib.error, lzma.LZMAError) as error:
+            raise ConversionError('The ZIP is damaged, encrypted, or uses an unsupported compression method.') from error
+    source.seek(0)
+    if format == 'gb':
+        validate_header(source.read(0x150), length)
+    elif format == 'raw':
+        if not 1 <= length <= MAX_RAW:
+            raise ConversionError('Raw programs must contain 1–4096 bytes, loaded at address 0100.')
+    else:
+        raise ConversionError('Choose Game Boy ROM or raw test program.')
+    source.seek(0)
+    return source.read(), display_name(name)
+
+
 def load_rom(data, format):
     if format == 'raw':
         if not 1 <= len(data) <= MAX_RAW:
             raise ConversionError('Raw programs must contain 1–4096 bytes, loaded at address 0100.')
         rom = ROM(data, 0x100)
     elif format == 'gb':
-        if len(data) not in (32768, 65536, MAX_ROM):
-            raise ConversionError('Game Boy images must be exactly 32, 64 or 128 KiB.')
-        if data[0x147] not in (0, 1) or data[0x149] != 0:
-            raise ConversionError('Only ROM ONLY (type 00) or MBC1 without RAM (type 01, RAM size 00) are supported.')
-        if data[0x148] not in (0, 1, 2) or len(data) != 32768 << data[0x148]:
-            raise ConversionError('ROM length must match header size 00, 01 or 02 (32, 64 or 128 KiB).')
-        if data[0x147] == 0 and data[0x148] != 0:
-            raise ConversionError('ROM ONLY cartridges must be 32 KiB; larger images require MBC1.')
-        if data[0x143] & 0xC0 == 0xC0:
-            raise ConversionError('Game Boy Color-only cartridges are not supported.')
+        validate_header(data[:0x150], len(data))
         rom = ROM(data, 0, mbc1=data[0x147] == 1)
     else:
         raise ConversionError('Choose Game Boy ROM or raw test program.')
@@ -60,6 +117,7 @@ def convert(data, name='Imported cartridge', format='gb', mode='portable', onlin
         raise ConversionError('Choose a supported execution mode.')
     if display not in ('registers','background'):
         raise ConversionError('Choose registers or the background memory view.')
+    data, name = read_source(data, name, format)
     rom = load_rom(data, format)
     if mode == 'streaming' and rom.paged:
         raise ConversionError('Dense ROMs require Compatible, Automatic or Manual checkpoints. Streaming supports only sparse ROMs (at most 1024 bytes differing from the most common byte).')
@@ -131,8 +189,7 @@ def main():
         if not args.rom.is_file():
             raise ConversionError('Input must be a regular ROM file.')
         with args.rom.open('rb') as source:
-            data = source.read(MAX_ROM + 1)
-        document = convert(data, args.rom.name, args.format, args.mode, display=args.display)
+            document = convert(source, args.rom.name, args.format, args.mode, display=args.display)
         with args.output.open('x', encoding='utf-8') as output:
             output.write(document)
     except (OSError, ConversionError) as error:

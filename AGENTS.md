@@ -90,7 +90,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 - Run ./build.sh before ./upgrade.sh when image inputs change. Use a new image
   tag; keep Chart.yaml appVersion and values.yaml image.tag in sync.
 - Converter uploads stay request-local; temporary generated files use tmpfs in
-  deployment and are removed on completion. Keep size/complexity limits, escaped
+  deployment and are removed on completion. Do not impose a fixed upload-byte cap. Keep hardware validation, escaped
   metadata, no-store responses, no runtime scripts, and no hidden ROM persistence.
   Test native upload/reset/download with JavaScript disabled, including file://
   execution. Imported ROMs must never inherit the built-in TEST PASSED signal.
@@ -141,7 +141,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Individual lab cases passed under 4 GiB, but Chromium exceeded that cap when
   opening dense ROMs after the Manual palette lab; the sequence passed under
   6 GiB with a 5.60 GiB peak. Check OOM counters as well as assertions.
-  Keep explicit document budgets and converter tmpfs/worker headroom.
+  Keep document regression budgets and converter tmpfs/worker headroom; those budgets are tests, not upload limits.
 - Keep optional CSS if() RAM reads behind feature detection and the math
   fallback testable. Writes use page queries and 256 local typed result slots
   shared by every CPU stage. Separate slots for each bus lane prevent cross-page
@@ -216,3 +216,12 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 - Automatic/Streaming background views render while paused; running shows CPU
   progress. Live background updates during LCD idle exceeded WebKit’s 6 GiB cap.
   Keep display gating separate from retained storage and CPU/peripheral clocks.
+
+- GB and ZIP uploads stream to anonymous request-local temporary files; close
+  them on success, parse errors and conversion errors. ZIPs select exactly one
+  regular .gb member; never extract archive paths or read unrelated entries.
+  Validate cartridge header/length before decompressing the full selected ROM.
+  Embed the selected ROM bytes (not the ZIP) for reset and offline execution.
+  No fixed nginx/application upload-byte cap; physical memory/storage and
+  supported cartridge hardware still constrain successful execution. Keep these
+  distinctions visible until larger mappers and game compatibility are verified.

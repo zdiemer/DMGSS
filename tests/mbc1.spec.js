@@ -112,7 +112,7 @@ for(const execution of ['portable','automatic','checkpoint'])test(`dense 128 KiB
   await upload(page,rom,execution);await run(page,{ticks:9,a:rom[0],m49152:rom[131071],'mbc-bank':16,halted:1,fault:0});
   const request=page.waitForRequest(r=>r.method()==='POST');
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('.reset').click()]);
-  expect((await request).postDataBuffer().length).toBeLessThanOrEqual(196608);
+  expect(Buffer.from(new URLSearchParams((await request).postData()).get('payload'),'base64url')).toEqual(rom);
   expect(await read(page,['ticks','mbc-bank'])).toEqual({ticks:0,'mbc-bank':0});
 });
 for(const [size,expected] of [[32768,[1,1,0,1]],[65536,[1,1,0,3]],[131072,[1,1,0,7]]])test(`MBC1 ${size} zero adjustment precedes masking`,async({page})=>{

@@ -1,11 +1,15 @@
-"""Bounded WSGI converter; native HTML forms are its only browser client."""
+"""Streaming upload converter; native HTML forms are its only browser client."""
 import base64
 import binascii
-from email import policy
-from email.parser import BytesParser
+from contextlib import contextmanager, ExitStack
 import html
 from pathlib import Path
+import tempfile
 from urllib.parse import parse_qs, urlsplit
+
+from werkzeug.exceptions import HTTPException
+from werkzeug.formparser import parse_form_data
+from werkzeug.wsgi import get_input_stream
 
 from build import ROOT
 from convert import ConversionError, convert
@@ -14,7 +18,6 @@ from dense_rom import sample_rom as dense_sample_rom
 from mbc1 import sample_rom as mbc1_sample_rom
 from work_ram import sample_rom as ram_sample_rom
 
-MAX_REQUEST = 196608
 CSP = "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 
@@ -38,48 +41,58 @@ def form_page(error=None):
     return page.replace('<!-- ERROR -->', message).encode()
 
 
+@contextmanager
 def fields_from_request(environ):
-    try:
-        length = int(environ.get('CONTENT_LENGTH', ''))
-    except ValueError:
-        raise ConversionError('A Content-Length header is required.')
-    if not 0 < length <= MAX_REQUEST:
-        raise ConversionError('Upload request exceeds the 192 KiB limit or is empty.')
+    if not environ.get('wsgi.input_terminated'):
+        try:
+            length = int(environ.get('CONTENT_LENGTH', ''))
+        except ValueError:
+            raise ConversionError('A Content-Length header is required.')
+        if length <= 0:
+            raise ConversionError('Choose a non-empty ROM file.')
     content_type = environ.get('CONTENT_TYPE', '')
     if len(content_type) > 256 or '\r' in content_type or '\n' in content_type:
         raise ConversionError('Invalid upload encoding.')
-    body = environ['wsgi.input'].read(length)
-    if len(body) != length:
-        raise ConversionError('Upload was incomplete.')
     if content_type.split(';', 1)[0].strip().lower() == 'application/x-www-form-urlencoded':
         try:
+            body = get_input_stream(environ).read()
             parsed = parse_qs(body.decode('ascii'), keep_blank_values=True, max_num_fields=6, strict_parsing=True)
             if any(len(v) != 1 for v in parsed.values()):
                 raise ValueError()
-            return {k: v[0].encode('utf-8') for k, v in parsed.items()}, None
-        except (ValueError, UnicodeError):
+            fields = {k: v[0].encode('utf-8') for k, v in parsed.items()}
+        except (ValueError, UnicodeError, HTTPException):
             raise ConversionError('Invalid reset form.')
-    message = BytesParser(policy=policy.default).parsebytes(
-        ('Content-Type: ' + content_type + '\r\nMIME-Version: 1.0\r\n\r\n').encode('ascii', errors='replace') + body)
-    if message.get_content_type() != 'multipart/form-data' or not message.is_multipart() or message.defects:
+        yield fields, None
+        return
+    if content_type.split(';', 1)[0].strip().lower() != 'multipart/form-data':
         raise ConversionError('Use the ROM upload form.')
-    fields, filename = {}, None
-    parts = list(message.iter_parts())
-    if len(parts) > 5:
-        raise ConversionError('Too many form fields.')
-    for part in parts:
-        name = part.get_param('name', header='content-disposition')
-        if part.is_multipart() or part.defects or part.get_content_disposition() != 'form-data' or name in fields or not name:
-            raise ConversionError('Malformed or duplicate upload field.')
-        # Native form-data has no MIME transfer encoding; do not transform bytes.
-        if part.get('Content-Transfer-Encoding'):
-            raise ConversionError('Encoded file parts are not supported.')
-        fields[name] = part.get_payload(decode=True)
-        if part.get_filename() is not None:
-            if name != 'rom':
-                raise ConversionError('Choose one ROM file.')
-            filename = part.get_filename()
-    return fields, filename
+    # Stream file parts to anonymous request-local files, including ZIP archives.
+    # Close every file even if parsing or conversion fails partway through.
+    with ExitStack() as resources:
+        def stream_factory(**kwargs):
+            return resources.enter_context(tempfile.TemporaryFile(prefix='dmgss-upload-'))
+        try:
+            _, form, files = parse_form_data(environ, stream_factory=stream_factory,
+                max_content_length=None, max_form_memory_size=262144, max_form_parts=5, silent=False)
+        except (ValueError, HTTPException):
+            raise ConversionError('Malformed upload, incomplete body, or excessive form metadata.')
+        fields, filename = {}, None
+        for is_file, entries in ((False, form), (True, files)):
+            for name, values in entries.lists():
+                if not name or name in fields or len(values) != 1:
+                    raise ConversionError('Malformed or duplicate upload field.')
+                if is_file:
+                    file = values[0]
+                    if name != 'rom' or filename is not None:
+                        raise ConversionError('Choose one ROM file.')
+                    if file.headers.get('Content-Transfer-Encoding'):
+                        raise ConversionError('Encoded file parts are not supported.')
+                    fields[name], filename = file.stream, file.filename
+                elif name == 'rom':
+                    raise ConversionError('Choose one ROM file.')
+                else:
+                    fields[name] = values[0].encode('utf-8')
+        yield fields, filename
 
 
 def application(environ, start_response):
@@ -110,28 +123,30 @@ def application(environ, start_response):
         if not permitted:
             return respond('403 Forbidden', form_page('Submit from this site’s upload form.'))
         try:
-            fields, filename = fields_from_request(environ)
-            if set(fields) - {'rom', 'payload', 'name', 'format', 'mode', 'display', 'delivery'}:
-                raise ConversionError('Unexpected form field.')
-            if ('rom' in fields) == ('payload' in fields):
-                raise ConversionError('Choose one ROM file.')
-            if 'payload' in fields:
-                data = base64.b64decode(fields['payload'], altchars=b'-_', validate=True)
-                filename = fields.get('name', b'Imported cartridge').decode('utf-8')
-            else:
-                data = fields['rom']
-            if not data or not filename:
-                raise ConversionError('Choose a non-empty ROM file.')
-            format = fields.get('format', b'gb').decode('ascii')
-            mode = fields.get('mode', b'portable').decode('ascii')
-            display = fields.get('display', b'registers').decode('ascii')
-            delivery = fields.get('delivery', b'open').decode('ascii')
-            if delivery not in ('open', 'download'):
-                raise ConversionError('Choose Convert & run or Download HTML.')
-            page = convert(data, filename, format, mode, online=delivery == 'open', display=display)
+            with fields_from_request(environ) as (fields, filename):
+                if set(fields) - {'rom', 'payload', 'name', 'format', 'mode', 'display', 'delivery'}:
+                    raise ConversionError('Unexpected form field.')
+                if ('rom' in fields) == ('payload' in fields):
+                    raise ConversionError('Choose one ROM file.')
+                if 'payload' in fields:
+                    data = base64.b64decode(fields['payload'], altchars=b'-_', validate=True)
+                    filename = fields.get('name', b'Imported cartridge').decode('utf-8')
+                else:
+                    data = fields['rom']
+                if not data or not filename:
+                    raise ConversionError('Choose a non-empty ROM file.')
+                format = fields.get('format', b'gb').decode('ascii')
+                mode = fields.get('mode', b'portable').decode('ascii')
+                display = fields.get('display', b'registers').decode('ascii')
+                delivery = fields.get('delivery', b'open').decode('ascii')
+                if delivery not in ('open', 'download'):
+                    raise ConversionError('Choose Convert & run or Download HTML.')
+                page = convert(data, filename, format, mode, online=delivery == 'open', display=display)
         except (ConversionError, UnicodeError, binascii.Error) as error:
             message = str(error) if isinstance(error, ConversionError) else 'Invalid file or form encoding.'
             return respond('400 Bad Request', form_page(message))
+        except OSError:
+            return respond('503 Service Unavailable', form_page('Temporary conversion storage is unavailable. Try again or use the offline converter.'))
         headers = [('Content-Disposition', 'attachment; filename="dmgss-cartridge.html"')] if delivery == 'download' else []
         return respond('200 OK', page.encode(), extra=headers)
     if method not in ('GET', 'HEAD'):

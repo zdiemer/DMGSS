@@ -20,22 +20,25 @@ runs the `dmgss-converter` image at the same version: two Gunicorn workers handl
 is not exposed by the Service. No new public route bypasses authentication.
 
 `./build.sh` builds/pushes both Docker targets (`web` and `converter`). nginx
-limits and buffers upload bodies to 192 KiB; responses are not spilled to disk.
+has no fixed upload-byte cap and streams bodies to Gunicorn without buffering
+the whole request. Werkzeug streams file parts to anonymous temporary files;
+responses are not spilled to disk.
 HTML and CSS are compressed in transit when the browser accepts gzip.
 Gunicorn and converter proxy delivery limits are 180 seconds: a large Manual
 document can keep a response open while the browser parses it. The former
 30-second worker limit could truncate a native reset response. Converter
 liveness allows eight failed 30-second checks so two busy sync workers can
 finish within that delivery limit; readiness continues to gate new traffic.
-The converter has a separate 352 MiB memory-backed `/tmp` and a read-only root
+The converter has a memory-backed `/tmp` and a read-only root
 filesystem. Temporary generated files are removed before returning the response;
 no ROM/artifact volume or database is used. Both containers must be ready for a
 pod to receive traffic. Changing either image requires a fresh shared tag.
 
 A worst-case dense 128 KiB MBC1 checkpoint document is bounded below 160 MiB.
 The converter requests 256 MiB and allows 3,072 MiB for two workers plus tmpfs.
-The 352 MiB temporary volume accommodates two simultaneous generated pages.
-Two concurrent 128 KiB dense Manual conversions were verified under that limit:
+There is no separate temporary-volume size cap; tmpfs shares the container
+memory budget. File uploads remain bounded by available physical resources.
+Previously, two concurrent 128 KiB dense Manual conversions were verified:
 responses below 159 MiB, temporary files below 316 MiB, and less than 2.1 GiB peak total
 container memory with no OOM events. Files remain request-local and are removed
 before returning the response.

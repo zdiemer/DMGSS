@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from convert import ConversionError, convert, load_rom
-from server import MAX_REQUEST, application, sample_rom
+from server import application, sample_rom
 
 
 class ConverterTests(unittest.TestCase):
@@ -129,10 +129,8 @@ class ServerTests(unittest.TestCase):
         self.assertTrue(self.request(duplicated, 'multipart/form-data; boundary=test-boundary')['status'].startswith('400'))
         self.assertTrue(self.request(b'broken', 'multipart/form-data; boundary=none')['status'].startswith('400'))
 
-    def test_rejects_large_requests_before_reading(self):
-        class Unreadable:
-            def read(self, size): raise AssertionError('Oversized body must not be read')
-        result = self.request(CONTENT_LENGTH=str(MAX_REQUEST + 1), **{'wsgi.input': Unreadable()})
+    def test_rejects_incomplete_requests(self):
+        result = self.request(self.reset_body(), CONTENT_LENGTH=str(len(self.reset_body()) + 1))
         self.assertTrue(result['status'].startswith('400'))
 
     def test_cross_origin_post_is_rejected(self):
