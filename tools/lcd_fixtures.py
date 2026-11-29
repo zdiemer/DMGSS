@@ -68,7 +68,11 @@ def cases():
     add('pause-freezes',seed(dot=248,mode=3,control=8),{'lcd-dot':248,'m65345':139,'lcd-stat':0,'m65295':224,'ticks':0},run=0)
     add('fault-freezes',seed(dot=248,mode=3,control=8,fault=1),{'lcd-dot':248,'m65345':139,'m65295':224,'ticks':0,'fault':1})
     add('opcode-trap-freezes',seed(dot=248,mode=3,control=8),{'lcd-dot':248,'m65345':139,'m65295':224,'ticks':0,'fault':1},[0xD3])
-    add('word-trap-atomic',seed(dot=248,mode=3,sp=0xFFFF),{'lcd-dot':248,'m65344':128,'m65345':131,'ticks':0,'fault':1},[0x08,0x3F,0xFF])
+    # FF3F is now mapped wave RAM: a word crossing into LCDC must retire.
+    add('word-wave-lcdc-write',seed(dot=248,mode=3,sp=0xFFFF),{'lcd-dot':268,'m65343':255,'m65344':255,'m65345':128,'ticks':1,'fault':0},[0x08,0x3F,0xFF])
+    # FF4C remains unsupported. Reject both lanes, including the mapped WX byte,
+    # before changing memory or advancing LCD timing.
+    add('word-trap-atomic',seed(dot=248,mode=3,sp=0xFFFF),{'lcd-dot':248,'m65344':128,'m65345':131,'m65355':0,'ticks':0,'fault':1},[0x08,0x4B,0xFF])
     add('word-lcdc-stat-write',seed(dot=100,mode=3,sp=0x4080,lyc=0),{'lcd-dot':120,'m65344':128,'m65345':199,'m65295':226},[0x08,0x40,0xFF])
     return result
 
