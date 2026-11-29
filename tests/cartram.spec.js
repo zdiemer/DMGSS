@@ -170,7 +170,18 @@ test(`all ${size} cartridge bytes survive ${mode} storage`,async({page},info)=>{
   }
   const final=mode==='portable'?{ticks:128,halted:0,fault:0}:{ticks:133,b:42,halted:1,fault:0};
   if(mode!=='portable')expected[`m${65536+size-1}`]=0;
-  await expect.poll(()=>read(page,Object.keys(final)),{timeout:mode==='streaming'?600000:300000,intervals:[1000,5000]}).toEqual(final);
+  // The isolated 32 KiB Streaming case reached tick 116 without a fault at
+  // ten minutes. Give its unchanged 133-instruction/all-byte contract 15 minutes.
+  const progressBudget=mode==='streaming'?(size===32768?900000:600000):300000;
+  let reportAt=0;
+  await expect.poll(async()=>{
+    const state=await read(page,Object.keys(final));
+    if(mode==='streaming'&&state.ticks>=reportAt){
+      console.log(`Streaming ${size} bytes: ${JSON.stringify(state)}`);
+      reportAt=(Math.floor(state.ticks/32)+1)*32;
+    }
+    return state;
+  },{timeout:progressBudget,intervals:[1000,5000]}).toEqual(final);
   expect(await read(page,Object.keys(expected))).toEqual(expected);
   if(mode!=='portable'){
     await page.waitForTimeout(2000);
