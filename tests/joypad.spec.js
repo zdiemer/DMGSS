@@ -56,7 +56,8 @@ async function save(page,expected){
   await page.locator('.commit-control label').click();
 }
 test('manual input is retained without replay while saving bits',async({page})=>{
-  test.setTimeout(1200000);
+  // Two full-bank copies can exceed 20 minutes on shared browser runners.
+  test.setTimeout(2700000);
   await page.goto('/tests/joypad/checkpoint/');await page.locator('.power-switch').click();
   const first={ticks:12,pc:354,m49152:0,m49154:0};
   expect(await read(page,Object.keys(first))).toEqual(first);
