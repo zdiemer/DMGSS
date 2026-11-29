@@ -25,13 +25,16 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`work R
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('.reset').click()]);
   expect(await read(page,['ticks','m53247','m57343'])).toEqual({ticks:0,m53247:0,m57343:0});
 });
-test('all 256 work RAM bytes survive automatic banks with distinct values',async({page})=>{
-  test.setTimeout(900000);
+test('all 256 work RAM bytes survive automatic banks with distinct values',async({page},info)=>{
+  const progressBudget=info.project.name==='webkit-mobile'?1800000:600000;
+  test.setTimeout(progressBudget+300000);
   // LD HL,C000; loop: LD (HL),L; INC L; JR NZ,loop; HALT.
   await upload(page,[0x21,0,0xC0,0x75,0x2C,0x20,0xFC,0x76],'automatic');
   await page.locator('.power-switch').click();
-  // Full-map WebKit CI still had coherent progress at tick 512 after 210s.
-  await expect.poll(()=>read(page,['ticks','pc','h','l','f','halted','fault']),{timeout:600000,intervals:[1000,5000]}).toEqual({ticks:770,pc:264,h:192,l:0,f:160,halted:1,fault:0});
+  // Two shared-runner WebKit runs reached tick 384 without faults at ten
+  // minutes; the isolated run completes. Keep every byte/state assertion and
+  // allow three times that wall-clock window, plus upload/parse headroom.
+  await expect.poll(()=>read(page,['ticks','pc','h','l','f','halted','fault']),{timeout:progressBudget,intervals:[1000,5000]}).toEqual({ticks:770,pc:264,h:192,l:0,f:160,halted:1,fault:0});
   const expected=Object.fromEntries(Array.from({length:256},(_,i)=>['m'+(49152+i),i]));
   expect(await read(page,Object.keys(expected))).toEqual(expected);
   expect(await page.locator('.scroll-memory').count()).toBe(16637);
@@ -98,7 +101,9 @@ for(const mode of ['portable','automatic'])test(`downloaded RAM diagnostic execu
   expect(requests).toEqual([]);
 });
 
-for(const [seed,target] of [[0,65535],[65535,0],[65280,255],[255,65280]])test(`packed RAM preserves byte lanes and seeded offsets ${seed}`,async({page})=>{
+for(const [seed,target] of [[0,65535],[65535,0],[65280,255],[255,65280]])test(`packed RAM preserves byte lanes and seeded offsets ${seed}`,async({page},info)=>{
+  // Native reset reparses the full retained bank after execution.
+  if(info.project.name==='webkit-mobile')test.setTimeout(300000);
   await page.goto(`/automatic/tests/packing/lanes-${seed}/`);
   expect(await read(page,['m49152','m49153','m65534','m65535'])).toEqual({m49152:seed&255,m49153:seed>>8,m65534:90,m65535:160});
   const low=((target&255)+1)&255;
