@@ -111,7 +111,7 @@ No DOM nodes are appended: every run uses the same inputs and CPU stages.
 
 Groups of native inputs precede their matching readers. Local sibling selectors
 expose checked bits without `:has()`, which produced stale reads in WebKit.
-Source readers initialize typed next-state words. Separate selectors expose
+Source readers initialize physical RAM and typed next-register fields. Separate selectors expose
 inactive bits directly at the difference stages, so saving a bit does not change
 the inherited CPU state. Raw bits are reset within each reader or comparison stage. Small typed helpers
 materialize words; retained RAM is carried as plain integer tokens.
@@ -780,7 +780,7 @@ Regression tests leave execution unobserved for two minutes before checking
 rewritten RAM and post-HALT retention with both zero and nonzero initial words.
 Manual mode has 133,854 bits per bank (267,718 inputs including power/commit and eight joypad controls).
 Reader groups of 64 and comparison groups of 256 keep the complete document
-below the browser's nesting limit. Readers seed next-state fields directly without retaining a second source alias
+below the browser's nesting limit. Readers seed physical RAM and next-register fields without retaining a second source alias
 for every word. Bank phase is non-inheriting; the named checkpoint-bank ancestor
 supplies phase queries; input/copy selector tables are split into bounded stylesheets.
 The user still saves every changed bit through native controls.
@@ -879,3 +879,20 @@ mode-dependent OAM access, OAM corruption or unusable-memory bus behavior.
 See [OAM](https://gbdev.io/pandocs/OAM.html),
 [palettes](https://gbdev.io/pandocs/Palettes.html) and
 [boot state](https://gbdev.io/pandocs/Power_Up_Sequence.html).
+## Inherited physical RAM (build 0.29)
+
+The 128-stage pipeline no longer rebinds every WRAM/VRAM word at every read
+stage. Bank readers seed canonical physical words once. Read-only instructions,
+paused stages and failed accesses inherit those words unchanged.
+
+A validated write computes local typed results on the execute stage. Its two
+bus-page selectors propagate to the following read stage, where page queries
+commit the changed 256-byte page or pages. Register latches continue using the
+existing next-state scheme. Separate lane slots preserve word writes spanning
+pages and echo boundaries, and a read-only instruction cannot resurrect a stale
+next-word alias. Fixed conformance seeds use the same seed-property helper as
+Automatic and Manual bank readers.
+
+This changes CSS state propagation, not the CPU instruction set, physical RAM
+capacity, retained-bank encoding or 128-step budget. Browser memory and timing
+still limit practical execution; this alone does not establish playable games.

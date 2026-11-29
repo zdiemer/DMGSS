@@ -3,7 +3,7 @@
 Initial state is fixed at generation time. Expected state is never emitted into
 the browser document; Playwright only reads results with page JS disabled.
 """
-from work_memory import pack_initial
+from work_memory import pack_initial, seed_property
 import json
 from pathlib import Path
 
@@ -171,7 +171,7 @@ def build(out):
                         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'self\' \'unsafe-inline\'; script-src \'none\'">',
                         '<link rel="stylesheet" href="machine.css"><title>CPU conformance fixture</title></head><body>']
                 for index, case in enumerate(vectors[offset:offset+CHUNK], offset):
-                    seed = {**{f'next-{k}':v for k,v in pack_initial(case['initial']).items()},
+                    seed = {**{seed_property(k):v for k,v in pack_initial(case['initial']).items()},
                             'run':case.get('run',1),
                             'input-address':case['initial']['pc'], 'input-address1':(case['initial']['pc']+1)%65536,
                             'input-address2':(case['initial']['pc']+2)%65536 if 'upper' in case else -1,

@@ -1,4 +1,5 @@
 """Original JOYP fixtures; fixed inputs, never a generated execution trace."""
+from work_memory import seed_property
 from pathlib import Path
 import json
 from cpu import equals
@@ -84,7 +85,7 @@ def build_cpu(out):
         css+='\n.case{--run:0} #power:checked ~ .cases .active{--run:1}\n'
         rows=[]
         for c in cpu_cases():
-            initial=''.join(f'--next-{key}:{value};' for key,value in c['initial'].items())
+            initial=''.join(f'--{seed_property(key)}:{value};' for key,value in c['initial'].items())
             active=' active' if c['run'] else ''
             rows.append(f'<section class="case{active}" style="{initial}"><div class="pipeline-read"><div class="pipeline-execute"><div class="pipeline-read result" id="{c["name"]}"></div></div></div></section>')
         (out/f'{decoder}.css').write_text(css)

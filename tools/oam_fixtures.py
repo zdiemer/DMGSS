@@ -4,7 +4,7 @@ from pathlib import Path
 from cpu import machine
 from portable import storage
 from rom import ROM
-from work_memory import pack_initial
+from work_memory import pack_initial, seed_property
 
 
 def cases():
@@ -56,7 +56,7 @@ def build(out,build_mode):
         css+='\n.case{--run:0} #power:checked ~ .cases .active{--run:1}\n'
         rows=[]
         for case in cases():
-            initial=''.join(f'--next-{k}:{v};' for k,v in pack_initial(case['initial']).items())
+            initial=''.join(f'--{seed_property(k)}:{v};' for k,v in pack_initial(case['initial']).items())
             active=' active' if case['run'] else ''
             rows.append(f'<section class="case{active}" style="{initial}"><div class="pipeline-read"><div class="pipeline-execute"><div class="pipeline-read result" id="{case["name"]}"></div></div></div></section>')
         (out/f'{decoder}.css').write_text(css)

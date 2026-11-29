@@ -1,4 +1,5 @@
 """Original memory inputs and CPU contracts for the background view."""
+from work_memory import seed_property
 import json
 from pathlib import Path
 from background import markup, stylesheet
@@ -41,7 +42,7 @@ def build(out):
         css+='\n.case{--run:0} #power:checked ~ .cases .case{--run:1}\n'
         rows=[]
         for case in cases():
-            seed=''.join(f'--next-{k}:{v};' for k,v in case['initial'].items())
+            seed=''.join(f'--{seed_property(k)}:{v};' for k,v in case['initial'].items())
             rows.append(f'<section class="case" style="{seed}"><div class="pipeline-read"><div class="pipeline-execute"><div class="pipeline-read result" id="{case["name"]}"></div></div></div></section>')
         (out/f'{decoder}.css').write_text(css)
         (out/f'{decoder}.html').write_text(f'<!doctype html><link rel="stylesheet" href="{decoder}.css"><label for="power">Run</label><input id="power" type="checkbox"><div class="cases">'+''.join(rows)+'</div>')

@@ -393,7 +393,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     same_word = 'max(0,1 - abs(var(--ram-bus-address-index) - var(--ram-bus-address2-index)))'
     memory_expr['ram-write-low'] = f'calc(var(--ram-bus-address-word) + var(--ram-delta) + var(--word) * {same_word} * var(--ram-delta2))'
     memory_expr['ram-write-high'] = f'calc(var(--ram-bus-address2-word) + var(--ram-delta2) + {same_word} * var(--ram-delta))'
-    css += '\n' + '\n'.join(f'@property --{name} {{syntax:"<integer>";inherits:{"true" if name in ("ram-bus-address-index","ram-bus-address2-index","ram-delta","ram-delta2","ram-write-low","ram-write-high") else "false"};initial-value:0;}}' for name in memory_expr)
+    css += '\n' + '\n'.join(f'@property --{name} {{syntax:"<integer>";inherits:{"true" if name in ("ram-bus-address-page","ram-bus-address2-page","ram-bus-address-index","ram-bus-address2-index","ram-delta","ram-delta2","ram-write-low","ram-write-high") else "false"};initial-value:0;}}' for name in memory_expr)
     expr.update(memory_expr)
     # ROM helpers belong to this combinational stage, not its descendants or banks.
     css += '\n' + '\n'.join(f'@property --{name} {{syntax:"<integer>";inherits:false;initial-value:0;}}' for name in rom.lookup_expr)

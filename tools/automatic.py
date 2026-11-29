@@ -3,7 +3,7 @@
 No ROM execution happens here. Re-snapping moves the inactive bank's markers
 to the runtime result, then a one-pixel scroll cell commits the completed bank.
 """
-from work_memory import pack_initial
+from work_memory import pack_initial, seed_property
 from joypad import lines
 from cpu import RAM, machine, tile_css
 from portable import storage
@@ -133,7 +133,7 @@ def generate(rom, initial=None, arithmetic=True):
                     source=f'source-{"low" if lane==0 else "high"}-{slot}'
                     bindings.append(f'--{source}:mod(round(down,var(--source-word-{slot}) / {256**lane}),256);')
                 bindings.append(f'--seed-{name}:var(--{source});')
-                seed.append(f'--next-{name}:var(--seed-{name});')
+                seed.append(f'--{seed_property(name)}:var(--seed-{name});')
                 display.append(f'--{name}:var(--seed-{name});')
             if unit in persistent:
                 rules.append(f'@container style(--{unit}:{value}) and style(--seed-{unit}:{value}) and style(--inactive-{unit}:0) {{.memory-b0-{unit},.memory-b1-{unit}{{display:none}}}}')
