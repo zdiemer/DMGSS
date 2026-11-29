@@ -120,7 +120,8 @@ same case exceeds 6 GiB. These costs remain a practical compatibility problem.
 
 The official freely distributed **Tobu Tobu Girl** cartridge has been accepted
 through normal ZIP upload with the optional DMG startup profile. A CSS-only
-probe retired 14,848 instructions without trapping, still in startup RAM
-clearing. No title screen, gameplay or complete boot is verified. This diagnostic
-used the original three-element pipeline; its instruction rate is not evidence
-for the newer pipeline. A user-supplied game still needs its own end-to-end check.
+probe of the cartridge-RAM candidate retired 24,651 instructions and then
+showed a CPU trap. This was before the unused-bus change; the instruction count
+is consistent with the startup's first FEFF write after clearing work RAM.
+No complete boot, title screen or gameplay is verified. A fresh probe with the
+unused-bus change is running; a user-supplied game still needs its own check.

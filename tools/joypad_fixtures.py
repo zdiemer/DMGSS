@@ -58,7 +58,8 @@ def cpu_cases():
     add('write-selects',{'a':32,'joypad-held':149},{'m65280':234,'m65295':240},[0xE0,0])
     add('word-joyp-sb',{'sp':0xA520,'joypad-held':149},{'m65280':234,'m65281':165,'m65295':240,'tcycles':20},[0x08,0,0xFF])
     add('pop-joyp-sb',pressed|{'sp':0xFF00,'m65281':66},{'b':66,'c':222,'sp':0xFF02,'m65295':240},[0xC1])
-    add('word-trap',{'sp':32,'joypad-held':149},{'m65280':255,'m65295':224,'ticks':0,'fault':1},[0x08,0xFF,0xFE])
+    add('word-unused-joyp',{'sp':32,'joypad-held':149},
+        {'m65280':194,'m65295':240,'ticks':1,'tcycles':20,'fault':0},[0x08,0xFF,0xFE])
     add('if-write-wins',pressed|{'a':0},{'m65295':224,'joypad-lines':14},[0xE0,0x0F])
     add('if-read-edge',pressed,{'a':240,'m65295':240},[0xF0,0x0F])
     add('if-increment-edge',pressed|{'h':255,'l':15},{'m65295':241},[0x34])
