@@ -89,10 +89,13 @@ test('converter download is one offline HTML file and metadata stays text',async
   await reset(page);
   expect(await read(page,['ticks'])).toEqual({ticks:0});expect(requests).toEqual([]);
 });
-test('converter rejects unsupported banking and exposes the caveat on mobile',async({page},info)=>{
-  const rom=Buffer.alloc(32768);rom[0x147]=2;
+for(const [reason,type,message] of [
+  ['unsupported mapper',0x19,'ROM ONLY'],
+  ['MBC1 RAM without a RAM-size declaration',0x02,'8 or 32 KiB'],
+])test(`converter rejects ${reason} and exposes the caveat on mobile`,async({page},info)=>{
+  const rom=Buffer.alloc(32768);rom[0x147]=type;
   await upload(page,rom,{format:'gb',name:'banked.gb'});
-  await expect(page.getByRole('alert')).toContainText('ROM ONLY');
+  await expect(page.getByRole('alert')).toContainText(message);
   await expect(page.locator('.caveat')).toContainText('Python on the server');
   await page.setViewportSize({width:320,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
