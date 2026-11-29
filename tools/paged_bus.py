@@ -4,7 +4,9 @@ import re
 
 
 def dependent_expressions(expressions, roots):
-    dependencies = {name: set(re.findall(r'var\(--([\w-]+)', value))
+    # Native if(style(--key:...)) reads a property even when every result is
+    # a literal. Include those edges as well as ordinary var() references.
+    dependencies = {name: set(re.findall(r'(?:var|style)\(\s*--([\w-]+)', value))
                     for name, value in expressions.items()}
     selected = set(roots)
     while True:
