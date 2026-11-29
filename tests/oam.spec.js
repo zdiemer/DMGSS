@@ -37,7 +37,9 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`all 16
       await page.locator(`.bank${1-copy['bank-phase']}.copy-${copy['copy-index']}`).click({timeout:30000});
       expect(await read(page,Object.keys(before))).toEqual(before);
     }
-    await page.locator('.commit-control label').click({timeout:30000});
+    // Committing a full bank triggers synchronous style work on shared runners.
+    // Keep the exact post-commit CPU/OAM checks below and bound the native action.
+    await page.locator('.commit-control label').click({timeout:120000});
   }
   const cpu=mode==='portable'?{ticks:128,pc:394,halted:0,fault:0}:{ticks:133,pc:403,a:1,b:2,c:1,halted:1,fault:0};
   await expect.poll(()=>read(page,Object.keys(cpu)),{timeout:360000,intervals:[1000,5000]}).toEqual(cpu);
