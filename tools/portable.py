@@ -36,10 +36,13 @@ def storage(states, initialize=True):
             word = ' and style(--word:1)' if lane else ''
             condition = f'style(--enabled:1) and style(--writing:1){word} and style(--ram-bus-{bus}-page:calc({page}))'
             write_css += f'\n@container {condition} {{.pipeline-read > .pipeline-execute {{' + ''.join(assignments) + '}}'
-            # Only changed pages cross the read latch. Read-only/paused steps
-            # inherit physical RAM directly instead of rebinding all 8,192 words.
-            commits = ''.join(f'--{name}:var(--next-{name});' for name in names)
-            write_css += f'\n@container {condition} {{.pipeline-execute > .pipeline-read {{' + commits + '}}'
+        # Both lanes compute the same combined word result. Commit each page
+        # once even when both bytes target it, avoiding duplicate latch tables.
+        # Read-only/paused steps inherit all physical RAM unchanged.
+        changed = f'(style(--ram-bus-address-page:calc({page})) or (style(--word:1) and style(--ram-bus-address2-page:calc({page}))))'
+        condition = f'style(--enabled:1) and style(--writing:1) and {changed}'
+        commits = ''.join(f'--{name}:var(--next-{name});' for name in names)
+        write_css += f'\n@container {condition} {{.pipeline-execute > .pipeline-read {{' + commits + '}}'
     seed = '\nbody {' + ''.join(defaults) + '}' if initialize else ''
     return write_css + '\n'.join(declarations) + seed + '\n.pipeline-read {' + ''.join(read) + '}\n.pipeline-execute {' + ''.join(execute) + '}\n'
 
