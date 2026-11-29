@@ -125,10 +125,11 @@ for(const mode of ['automatic','streaming','checkpoint'])test(`cartridge RAM and
     .toEqual({m49152:42,m73727:42,'mbc-ram-enabled':1,halted:1,fault:0});
 });
 
-test('battery cartridge download executes offline and native reset clears session RAM',async({page})=>{
+test('battery cartridge download executes offline and native reset clears session RAM',async({page},info)=>{
   test.setTimeout(300000);
   const download=await upload(page,cartridge([...write(0,10),...write(0xBFFF,42),0x76]),'portable',true);
-  await page.goto(pathToFileURL(await download.path()).href);
+  const file=info.outputPath('cartram.html');await download.saveAs(file);
+  await page.goto(pathToFileURL(file).href);
   const requests=[];page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
   await run(page,{m73727:42,'mbc-ram-enabled':1,halted:1,fault:0});
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('.reset').click()]);
