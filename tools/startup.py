@@ -9,7 +9,7 @@ and LCD dot phase are chosen explicitly, not claimed to reproduce boot timing.
 STARTUPS = {'diagnostic': 'Diagnostic reset · zeroed CPU', 'dmg': 'DMG register profile'}
 NOTES = {
     'diagnostic': 'PC starts at 0100; other CPU registers, including SP, start at zero. IF reads E0, SC reads 7E, TAC reads F8 and STAT reads 84 initially; LCDC is off and BGP starts at zero.',
-    'dmg': 'DMG register profile: A=01, BC=0013, DE=00D8, HL=014D, SP=FFFE and PC=0100. F is 80 for header checksum 00, otherwise B0. Supported I/O starts with DIV=AB, IF=E1, LCDC=91, STAT=85, LY=00 and BGP=FC. This bypasses the boot ROM. RAM and VRAM start at zero; logo tiles, missing hardware and exact boot timing are not simulated. Divider low phase is zero; LCD starts on internal line 153, dot 4.',
+    'dmg': 'DMG register profile: A=01, BC=0013, DE=00D8, HL=014D, SP=FFFE and PC=0100. F is 80 for header checksum 00, otherwise B0. Supported I/O starts with DIV=AB, IF=E1, LCDC=91, STAT=85, LY=00 and BGP=FC. This bypasses the boot ROM. RAM, VRAM, OAM and the otherwise uninitialized OBJ palettes start at zero; logo tiles, missing hardware and exact boot timing are not simulated. Divider low phase is zero; LCD starts on internal line 153, dot 4.',
 }
 
 

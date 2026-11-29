@@ -12,6 +12,6 @@ module.exports = defineConfig({
   projects: [
     { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 1000 } } },
     { name: 'chromium-mobile', use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
-    { name: 'webkit-mobile', testMatch: /(compatibility|portable|checkpoint|automatic|converter|conformance|alu|bits|high|interrupts|timing|timer|serial|rom|memory|mbc1|lcd|palette|vram|background|uploads|startup|joypad)\.spec\.js/, use: { browserName: 'webkit', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+    { name: 'webkit-mobile', testMatch: /(compatibility|portable|checkpoint|automatic|converter|conformance|alu|bits|high|interrupts|timing|timer|serial|rom|memory|mbc1|lcd|palette|vram|background|uploads|startup|joypad|oam)\.spec\.js/, use: { browserName: 'webkit', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
 });

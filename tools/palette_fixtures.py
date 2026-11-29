@@ -24,13 +24,15 @@ def cases():
     add('set', [0xCB,0xC6], {'h':255,'l':71,'m65351':170}, {'m65351':171})
     add('res', [0xCB,0xBE], {'h':255,'l':71,'m65351':255}, {'m65351':127})
     add('post-increment', [0x2A], {'h':255,'l':71,'m65351':90}, {'a':90,'h':255,'l':72})
-    for address in (0xFF46,0xFF47):
-        add(f'word-trap-{address:04x}', [0x08,address&255,255], {'sp':0x1234,'m65351':228},
-            {'m65351':228,'sp':0x1234,'ticks':0,'tcycles':0,'fault':1})
+    add('word-crosses-bgp-obp0', [0x08,0x47,255], {'sp':0x1234,'m65351':228},
+        {'m65351':52,'m65352':18,'ticks':1,'fault':0})
+    for address in (0xFF46,0xFF49):
+        add(f'word-trap-{address:04x}', [0x08,address&255,255], {'sp':0x1234,'m65351':228,'m65353':90},
+            {'m65351':228,'m65353':90,'sp':0x1234,'ticks':0,'tcycles':0,'fault':1})
     add('paused-write', [0xE0,0x47], {'a':27,'m65351':228}, {'m65351':228,'ticks':0}, run=0)
     add('faulted-write', [0xE0,0x47], {'a':27,'m65351':228,'fault':1}, {'m65351':228,'ticks':0})
     add('fetch-register', [], {'pc':0xFF47}, {'pc':0xFF48,'ticks':1,'fault':0})
-    add('truncated-fetch', [], {'pc':0xFF47,'m65351':0xCB}, {'pc':0xFF47,'m65351':0xCB,'ticks':0,'fault':1})
+    add('truncated-fetch', [], {'pc':0xFF49,'m65353':0xCB}, {'pc':0xFF49,'m65353':0xCB,'ticks':0,'fault':1})
     return result
 
 

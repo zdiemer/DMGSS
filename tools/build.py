@@ -303,6 +303,12 @@ if __name__ == '__main__':
     for mode,path in [('portable','portable/joypad'),('automatic','automatic/joypad'),('checkpoint','checkpoint/joypad'),('streaming','joypad')]:
         build_joypad(ROOT / 'dist' / path,mode)
     if args.fixtures:
+        import oam_fixtures
+        def build_oam_mode(code,out,mode,initial):
+            if mode=='portable':build(code,out,bounded=True,initial=initial)
+            elif mode=='checkpoint':build_checkpoint(code,out,initial=initial)
+            else:build_automatic(code,out,initial=initial,streaming=mode=='streaming')
+        oam_fixtures.build(ROOT / 'dist/tests/oam',build_oam_mode)
         import joypad_fixtures
         joypad_out=ROOT / 'dist/tests/joypad'
         joypad_fixtures.build(joypad_out)
