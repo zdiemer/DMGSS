@@ -56,7 +56,9 @@ async function save(page,expected){
     await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(before['copy-remaining']-1);
     expect(await read(page,Object.keys(expected))).toEqual(expected);
   }
-  await page.locator('.commit-control label').click({timeout:30000});
+  // This native commit evaluates a full CPU batch. Shared WebKit CI exceeded
+  // 30 seconds after the button became actionable; keep a bounded render budget.
+  await page.locator('.commit-control label').click({timeout:120000});
 }
 test('manual input is retained without replay while saving bits',async({page})=>{
   // Bound real copying separately from each native action; hidden controls fail quickly.
