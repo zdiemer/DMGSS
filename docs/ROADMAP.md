@@ -119,10 +119,11 @@ the CPU pipeline. WebKit peaked at 8.14 GiB under a 10 GiB container limit; the
 same case exceeds 6 GiB. These costs remain a practical compatibility problem.
 
 The official freely distributed **Tobu Tobu Girl** cartridge has been accepted
-through normal ZIP upload with the optional DMG startup profile. The unused-bus
-candidate completed the work-RAM, OAM and HRAM clear, then trapped after 25,882
-instructions at PC 0184: `LDH [4A],A`, a write to WY. The new window-register
-milestone addresses that observed blocker. The isolated browser reached a
-9.72 GiB container peak under a 10 GiB limit without OOM; this is not a practical
-mobile-memory claim. No complete boot, title screen or gameplay is verified.
-A user-supplied game still needs its own check.
+through normal ZIP upload with the optional DMG startup profile. The window
+candidate completed the work-RAM, OAM and HRAM clear and the WY/WX writes,
+then trapped after 25,972 instructions at PC 01BA: `LDH [26],A`, an NR52
+sound-power write. The next observed blocker is APU control behavior. This
+fresh run used no browser scripts or runtime network requests. The preceding
+unused-bus run reached a 9.72 GiB container peak under a 10 GiB limit without
+OOM; this is not a practical mobile-memory claim. No complete boot, title
+screen or gameplay is verified. A user-supplied game still needs its own check.
