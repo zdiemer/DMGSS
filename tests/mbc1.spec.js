@@ -188,7 +188,9 @@ for(const mode of ['automatic','checkpoint','streaming'])test(`MBC1 upper regist
       await page.locator(`.bank${1-copy['bank-phase']}.copy-${copy['copy-index']}`).click({timeout:30000});
       expect(await read(page,Object.keys(before))).toEqual(before);
     }
-    await page.locator('.commit-control label').click({timeout:30000});
+    // Full-bank commit rendering exceeded 30s in two CI attempts.
+    // Preserve the exact mapper/CPU/RAM assertions and overall test budget.
+    await page.locator('.commit-control label').click({timeout:120000});
   }
   await expect.poll(()=>read(page,['ticks','a','m49152','m49153','mbc-high','mbc-mode','halted','fault']),{timeout:600000,intervals:[1000,5000]}).toEqual({ticks:133,a:97,m49152:96,m49153:97,'mbc-high':3,'mbc-mode':1,halted:1,fault:0});
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('.reset').click()]);
