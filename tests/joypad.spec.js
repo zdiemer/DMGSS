@@ -96,3 +96,13 @@ test('downloaded input cartridge runs offline and resets native controls',async(
   await expect(page.locator('#joy-a')).not.toBeChecked();expect(await read(page,['ticks','joypad-held'])).toEqual({ticks:0,'joypad-held':0});
   expect(await page.locator('script').count()).toBe(0);expect(requests).toEqual([]);
 });
+test('manual pause keeps requested input out of retained state',async({page})=>{
+  test.setTimeout(180000);
+  await page.goto('/tests/joypad/checkpoint/');
+  await page.locator('label[for="joy-a"]').click();
+  expect(await read(page,['ticks','joypad-held','m65280'])).toEqual({ticks:0,'joypad-held':0,m65280:255});
+  await page.locator('.power-switch').click();
+  expect(await read(page,['ticks','joypad-held','m65280'])).toEqual({ticks:12,'joypad-held':16,m65280:223});
+  await page.locator('.power-switch').click();
+  expect(await read(page,['ticks','joypad-held','m65280'])).toEqual({ticks:0,'joypad-held':0,m65280:255});
+});
