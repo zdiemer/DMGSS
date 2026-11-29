@@ -67,4 +67,4 @@ def control_css():
 
 
 def output_css(selector):
-    return selector + ' {--joypad-held:calc(var(--next-joypad-held) + var(--run,0) * (1 - var(--fault)) * (var(--joypad-requested) - var(--next-joypad-held)))}'
+    return '@property --joypad-input-pending {syntax:"<integer>";inherits:true;initial-value:0;}' + selector + ' {--joypad-held:calc(var(--next-joypad-held) + var(--run,0) * (1 - var(--fault)) * (var(--joypad-requested) - var(--next-joypad-held)));--joypad-input-pending:min(1,abs(var(--joypad-held) - var(--next-joypad-held)))}'

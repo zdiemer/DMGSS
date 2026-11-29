@@ -49,15 +49,15 @@ async function save(page,expected){
     if(!before['copy-remaining'])break;
     expect(count++).toBeLessThan(256);
     if(count%16===0)console.log(`Saved ${count} joypad checkpoint bits`);
-    await page.locator(`.bank${1-before['bank-phase']}.copy-${before['copy-index']}`).click();
+    await page.locator(`.bank${1-before['bank-phase']}.copy-${before['copy-index']}`).click({timeout:30000});
     await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(before['copy-remaining']-1);
     expect(await read(page,Object.keys(expected))).toEqual(expected);
   }
-  await page.locator('.commit-control label').click();
+  await page.locator('.commit-control label').click({timeout:30000});
 }
 test('manual input is retained without replay while saving bits',async({page})=>{
-  // Two full-bank copies can exceed 20 minutes on shared browser runners.
-  test.setTimeout(2700000);
+  // Bound real copying separately from each native action; hidden controls fail quickly.
+  test.setTimeout(1200000);
   await page.goto('/tests/joypad/checkpoint/');await page.locator('.power-switch').click();
   const first={ticks:12,pc:354,m49152:0,m49154:0};
   expect(await read(page,Object.keys(first))).toEqual(first);
