@@ -365,7 +365,7 @@ it does not test bus cycles or the upstream suites' full ROM harnesses.
 An original ALU lab exercises the new instructions through real program flow
 and visible success/failure. Separate end-to-end programs validate flags across
 automatic and manually copied storage banks. ROM conversion retains the same
-size limits, privacy behavior and explicit external-conversion caveat.
+cartridge validation, privacy behavior and explicit external-conversion caveat.
 
 
 ## Build 11: CB decoding
