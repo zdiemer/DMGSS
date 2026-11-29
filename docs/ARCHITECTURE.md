@@ -45,8 +45,9 @@ A separate embedded ROM writes all 16 bytes of an original 8×8 tile, then HALTs
 Each pixel reads the corresponding low/high bitplane bits directly from VRAM:
 `shade = bit(low, 7-x) + 2 * bit(high, 7-x)`. CSS selects one of four LCD shades.
 This lab is a magnified tile viewer. The separate Background view provides
-a 160×144 tile-map inspector; sprites, DMA and scanline pixel capture remain
-absent. LCD registers and fixed-duration scanline timing are implemented.
+a 160×144 paused background/window/object inspector. OAM DMA, LCD registers
+and fixed-duration scanline timing are implemented; scanline pixel capture
+and continuously useful graphics remain ahead.
 Switching cartridges is normal HTML navigation; no runtime ROM parsing is used.
 
 

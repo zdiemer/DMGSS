@@ -180,5 +180,5 @@ OAM DMA retains partial transfers. The memory view composes sprites, including f
 The view can require substantial additional browser memory: a full 40-object
 Automatic fixture exceeded 6 GiB in Linux WebKit, and heavy-page transitions
 exceeded 10 GiB. Smaller upload/reset fixtures passed under 6 GiB. See the
-[measured limitations](ROADMAP.md#object-composition-038-candidate); mobile
+[measured limitations](ROADMAP.md#object-composition-0381-candidate); mobile
 gameplay is not established.

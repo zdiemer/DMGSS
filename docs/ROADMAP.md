@@ -201,7 +201,7 @@ still in progress. No title screen, gameplay or useful execution speed is
 established.
 
 
-## Object composition (0.38 candidate)
+## Object composition (0.38.1 candidate)
 
 The paused memory view combines background, window and up to 40 OAM entries.
 It supports 8×8/8×16 objects, unsigned tile selection, flips, both OBJ palettes,
