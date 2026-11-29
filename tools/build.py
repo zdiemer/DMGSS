@@ -18,6 +18,7 @@ from lcd_lab import lcd_rom, boundary_rom as lcd_boundary, boundary_seed as lcd_
 from palette_lab import palette_rom
 from video_memory import video_rom
 from background_lab import background_rom
+from joypad_lab import joypad_rom
 from background import install as install_background
 from serial_io import monitor_html
 from serial_lab import serial_rom, boundary_rom as serial_boundary, boundary_seed as serial_seed
@@ -235,6 +236,18 @@ def build_background(out, mode, initial=None, rom=None):
     (out / 'index.html').write_text(document)
 
 
+def build_joypad(out,mode):
+    rom=ROM(joypad_rom(),0)
+    if mode=='portable':build(rom,out,bounded=True)
+    elif mode=='checkpoint':build_checkpoint(rom,out,cartridge='joypad')
+    else:build_automatic(rom,out,cartridge='joypad',streaming=mode=='streaming')
+    html=(out/'index.html').read_text().replace('SYSTEM DIAGNOSTIC','JOYP / BUTTON INTERRUPTS')
+    html=html.replace('<span class="passed">TEST PASSED</span>', '').replace('<span class="stopped">HALTED</span>', '<span class="stopped">WAITING</span>')
+    html=html.replace('</aside>', '<p class="joypad-note">This original cartridge selects A/B/Select/Start and waits in HALT. A new action-button press invokes the joypad interrupt; the handler increments RAM C002, and the main loop records JOYP in C000. Held buttons do not repeat; release and press again. Compatible mode reads JOYP but has no live controls. <a href="/automatic/joypad/">Use automatic continuation</a> or save manual checkpoints. No script handles input.</p></aside>')
+    prefix='' if mode=='streaming' else '/'+mode
+    (out/'index.html').write_text(current_cartridge(html,prefix+'/joypad/'))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--fixtures', action='store_true')
@@ -287,17 +300,8 @@ if __name__ == '__main__':
     build_automatic(video_rom(), ROOT / 'dist/automatic/video', tile=True, cartridge='video')
     for mode in ('portable','automatic','checkpoint','streaming'):
         build_background(ROOT / 'dist' / ('' if mode=='streaming' else mode) / 'background', mode)
-    from joypad_lab import joypad_rom
-    joy_rom=ROM(joypad_rom(),0)
     for mode,path in [('portable','portable/joypad'),('automatic','automatic/joypad'),('checkpoint','checkpoint/joypad'),('streaming','joypad')]:
-        out=ROOT / 'dist' / path
-        if mode=='portable':build(joy_rom,out,bounded=True)
-        elif mode=='checkpoint':build_checkpoint(joy_rom,out,cartridge='joypad')
-        else:build_automatic(joy_rom,out,cartridge='joypad',streaming=mode=='streaming')
-        html=(out/'index.html').read_text().replace('SYSTEM DIAGNOSTIC','JOYP / BUTTON INTERRUPTS')
-        html=html.replace('<span class="passed">TEST PASSED</span>', '').replace('<span class="stopped">HALTED</span>', '<span class="stopped">WAITING FOR INPUT</span>')
-        html=html.replace('</aside>', '<p class="joypad-note">This original cartridge selects A/B/Select/Start and waits in HALT. A new action-button press invokes the joypad interrupt; the handler increments RAM C002, and the main loop records JOYP in C000. Held buttons do not repeat; release and press again. Compatible mode reads JOYP but has no live controls. <a href="/automatic/joypad/">Use automatic continuation</a> or save manual checkpoints. No script handles input.</p></aside>')
-        (out/'index.html').write_text(current_cartridge(html,'/'+path+'/'))
+        build_joypad(ROOT / 'dist' / path,mode)
     if args.fixtures:
         import joypad_fixtures
         joypad_out=ROOT / 'dist/tests/joypad'

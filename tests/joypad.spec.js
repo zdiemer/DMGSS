@@ -112,3 +112,16 @@ test('manual pause keeps requested input out of retained state',async({page})=>{
   await page.locator('.power-switch').click();
   expect(await read(page,['ticks','joypad-held','m65280'])).toEqual({ticks:0,'joypad-held':0,m65280:255});
 });
+test('Joypad lab exposes controls and fits a narrow screen',async({page},info)=>{
+  test.setTimeout(180000);
+  await page.setViewportSize({width:320,height:844});await page.goto('/automatic/joypad/');
+  await expect(page.getByRole('link',{name:'Joypad',exact:true})).toHaveAttribute('aria-current','page');
+  await page.locator('.power-switch').click();
+  await expect.poll(()=>read(page,['ticks','halted']),{timeout:120000,intervals:[1000,5000]}).toEqual({ticks:12,halted:1});
+  await expect(page.locator('.halt-message .stopped')).toHaveText('WAITING');
+  expect(await page.locator('.passed').count()).toBe(0);
+  await page.locator('label[for="joy-a"]').click();
+  await expect.poll(()=>read(page,['m49152','m49154']),{timeout:120000,intervals:[1000,5000]}).toEqual({m49152:222,m49154:1});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.locator('.console').screenshot({path:info.outputPath('joypad-lab-mobile.png')});
+});
