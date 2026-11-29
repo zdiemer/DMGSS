@@ -11,18 +11,28 @@ from mbc1 import sample_rom
 
 class MBC1Tests(unittest.TestCase):
     def test_supported_headers_and_exact_size_validation(self):
-        for size, header in [(32768,0), (65536,1), (131072,2)]:
+        for header in range(7):
+            size = 32768 << header
             data=bytearray(size);data[0x147:0x14A]=bytes([1,header,0])
             self.assertTrue(load_rom(data,'gb').mbc1)
             for bad in (data[:-1],data+b'\0'):
                 with self.assertRaises(ConversionError):load_rom(bad,'gb')
-            for offset,value in [(0x147,2),(0x147,3),(0x147,0x19),(0x149,2),(0x148,3)]:
+            for offset,value in [(0x147,2),(0x147,3),(0x147,0x19),(0x149,2),(0x148,7)]:
                 bad=bytearray(data);bad[offset]=value
                 with self.assertRaises(ConversionError):load_rom(bad,'gb')
-        data=bytearray(262144);data[0x147:0x14A]=bytes([1,3,0])
+        data=bytearray(4194304);data[0x147:0x14A]=bytes([1,7,0])
         with self.assertRaises(ConversionError):load_rom(data,'gb')
 
-    def test_largest_supported_dense_documents(self):
+    def test_apparent_multicart_is_rejected_without_reinterpreting_its_wiring(self):
+        data=bytearray(1048576);data[0x147:0x14A]=bytes([1,5,0])
+        # Original artificial header bytes, not a Nintendo logo asset.
+        data[0x104:0x134]=bytes(range(1,49))
+        self.assertTrue(load_rom(data,'gb').mbc1)
+        data[0x40104:0x40134]=data[0x104:0x134]
+        with self.assertRaisesRegex(ConversionError,'MBC1M'):
+            load_rom(data,'gb')
+
+    def test_dense_128k_document_regression_budgets(self):
         data=bytearray(random.Random(20).randbytes(131072))
         data[0x143]=0;data[0x147:0x14A]=bytes([1,2,0])
         for mode,limit in [('portable',40),('automatic',52),('checkpoint',160)]:

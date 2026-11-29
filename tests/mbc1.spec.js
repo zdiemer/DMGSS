@@ -82,16 +82,18 @@ test('MBC1 rejected word write preserves bank and stack atomically',async({page}
 });
 
 const fs=require('node:fs');
-for(const [size,file] of [[65536,'rom_512kb'],[131072,'rom_1Mb']])for(const mode of [0,1])
+for(const [size,file] of [[65536,'rom_512kb'],[131072,'rom_1Mb'],[262144,'rom_2Mb'],[524288,'rom_4Mb'],[1048576,'rom_8Mb'],[2097152,'rom_16Mb']])for(const mode of [0,1])
 test(`MBC1 ${size}-byte bank map matches upstream in mode ${mode}`,async({page})=>{
   test.setTimeout(600000);
   const source=fs.readFileSync(`${__dirname}/vendor/mooneye/mbc1/${file}.s`,'utf8');
   const expected=[...source.matchAll(/^\.db\s+([0-9 ]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/).map(Number));
   expect(expected).toHaveLength(384);
-  for(let start=0;start<128;start+=4){
+  // Fifteen selections retire 124 instructions including entry/setup/HALT.
+  // Every raw 7-bit selector is still compared with the pinned hardware table.
+  for(let start=0;start<128;start+=15){
     const code=[0x3E,mode,0xEA,0,0x60];
     const values={halted:1,fault:0};
-    for(let i=0;i<4;i++){
+    for(let i=0;i<Math.min(15,128-start);i++){
       const bank=start+i;
       code.push(0x3E,bank>>5,0xEA,0,0x40,0x3E,bank&31,0xEA,0,0x20,
         0xFA,0,0,0xEA,i*2,0xC0,0xFA,0,0x40,0xEA,i*2+1,0xC0);
@@ -99,7 +101,12 @@ test(`MBC1 ${size}-byte bank map matches upstream in mode ${mode}`,async({page})
       values[`m${49153+i*2}`]=expected[256+bank];
     }
     code.push(0x76);const rom=cartridge(size,code);
-    for(let bank=0;bank<size/16384;bank++)rom[bank*16384]=bank;
+    for(let bank=0;bank<size/16384;bank++){
+      rom[bank*16384]=bank;
+      // The test's code is mirrored so mode 1 can switch its fixed window.
+      // Dedicated fetch tests below use distinct instructions in each bank.
+      rom.set(code,bank*16384+0x150);
+    }
     await upload(page,rom);await run(page,values);
   }
 });
@@ -136,4 +143,76 @@ test('MBC1 CB read-modify-write changes the controller, not ROM bytes',async({pa
   const rom=cartridge(65536,[0x21,0,0x20,0xCB,0xC6,0xFA,0,0x20,0x47,0xFA,0,0x41,0x76]);
   rom[0x2000]=2;rom[0xC100]=99;
   await upload(page,rom);await run(page,{a:99,b:2,'mbc-bank':3,halted:1,fault:0});
+});
+
+test('MBC1 mode 1 remaps instruction fetch and all boundary byte lanes',async({page})=>{
+  const rom=cartridge(2097152,[0x3E,3,0xEA,0,0x40,0x3E,1,0xEA,0,0x60]);
+  // The write to mode at logical 0157 retires into physical bank 60h.
+  rom.set([0x3E,165,0xEA,0,0xC0,0x31,0xFF,0x3F,0xD1,0xC3,0xFE,0x3F],96*16384+0x15A);
+  rom.set([0x01,0x34],96*16384+0x3FFE);rom.set([0x12,0x76],97*16384);
+  await upload(page,rom);await run(page,{ticks:12,pc:16386,a:165,b:18,c:52,d:18,e:52,sp:16385,m49152:165,'mbc-bank':0,'mbc-high':3,'mbc-mode':1,halted:1,fault:0});
+});
+test('MBC1 upper-bank write changes the very next switched-window instruction',async({page})=>{
+  const rom=cartridge(2097152,[0xC3,0,0x40]);
+  rom.set([0x3E,2,0xEA,0,0x40],16384);
+  rom.set([0x3E,42,0x76],65*16384+5);
+  await upload(page,rom);await run(page,{ticks:6,pc:16392,a:42,'mbc-bank':0,'mbc-high':2,'mbc-mode':0,halted:1,fault:0});
+});
+for(const [name,code,high,mode] of [
+  ['upper SP high byte last',[0x31,2,1,0x08,0,0x40],1,0],
+  ['upper PUSH low byte last',[0x31,2,0x40,0x01,2,1,0xC5],2,0],
+  ['upper masks high bits',[0x3E,254,0xEA,0,0x40],2,0],
+  ['mode masks high bits',[0x3E,254,0xEA,0,0x60],0,0],
+  ['word crosses upper and mode',[0x31,3,1,0x08,0xFF,0x5F],3,1],
+])test(`MBC1 ${name}`,async({page})=>{
+  const program=[...code,0xFA,0,0,0x47,0xFA,0,0x40,0x76];
+  const rom=cartridge(2097152,program);
+  for(let bank=0;bank<128;bank++){rom[bank*16384]=bank;rom.set(program,bank*16384+0x150);}
+  await upload(page,rom);await run(page,{a:high*32+1,b:mode*high*32,'mbc-bank':0,'mbc-high':high,'mbc-mode':mode,halted:1,fault:0});
+});
+for(const mode of ['automatic','checkpoint','streaming'])test(`MBC1 upper register and mode survive ${mode} continuation`,async({page},info)=>{
+  test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming requires Chromium');
+  test.setTimeout(1200000);
+  const code=[0x3E,3,0xEA,0,0x40,0x3E,1,0xEA,0,0x60,...Array(123).fill(0),0xFA,0,0,0xEA,0,0xC0,0xFA,0,0x40,0xEA,1,0xC0,0x76];
+  const rom=cartridge(2097152,code);rom.set(code,96*16384+0x150);
+  rom[96*16384]=96;rom[97*16384]=97;
+  await upload(page,rom,mode);await page.locator('.power-switch').click();
+  if(mode==='checkpoint'){
+    const before={ticks:128,pc:469,'mbc-bank':0,'mbc-high':3,'mbc-mode':1};
+    expect(await read(page,Object.keys(before))).toEqual(before);
+    let saves=0;
+    for(;;){
+      const copy=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
+      if(!copy['copy-remaining'])break;
+      expect(saves++).toBeLessThan(150);
+      await page.locator(`.bank${1-copy['bank-phase']}.copy-${copy['copy-index']}`).click({timeout:30000});
+      expect(await read(page,Object.keys(before))).toEqual(before);
+    }
+    await page.locator('.commit-control label').click({timeout:30000});
+  }
+  await expect.poll(()=>read(page,['ticks','a','m49152','m49153','mbc-high','mbc-mode','halted','fault']),{timeout:600000,intervals:[1000,5000]}).toEqual({ticks:133,a:97,m49152:96,m49153:97,'mbc-high':3,'mbc-mode':1,halted:1,fault:0});
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('.reset').click()]);
+  expect(await read(page,['ticks','mbc-bank','mbc-high','mbc-mode'])).toEqual({ticks:0,'mbc-bank':0,'mbc-high':0,'mbc-mode':0});
+});
+test('2 MiB MBC1 ZIP downloads offline and reads the last physical byte',async({page},info)=>{
+  test.setTimeout(300000);
+  const rom=cartridge(2097152,[0x3E,3,0xEA,0,0x40,0x3E,31,0xEA,0,0x20,0xFA,0xFF,0x7F,0x76]);rom[2097151]=123;
+  const {execFileSync}=require('node:child_process');
+  const buffer=execFileSync('python3',['-c',`
+import io,sys,zipfile
+out=io.BytesIO()
+with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_STORED) as archive:
+ archive.writestr('cart.gb',sys.stdin.buffer.read())
+sys.stdout.buffer.write(out.getvalue())
+`],{input:rom,maxBuffer:3*1024*1024});
+  await page.goto('/convert/');await page.locator('#rom').setInputFiles({name:'large.zip',mimeType:'application/zip',buffer});
+  await page.locator('#mode').selectOption('portable');
+  const pending=page.waitForEvent('download');await page.locator('button[value=download]').click();
+  const file=info.outputPath('large.html');await(await pending).saveAs(file);
+  await page.goto(pathToFileURL(file).href);
+  const requests=[];page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
+  await run(page,{ticks:7,a:123,'mbc-bank':31,'mbc-high':3,'mbc-mode':0,halted:1,fault:0});
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('.reset').click()]);
+  expect(await read(page,['ticks','mbc-bank','mbc-high','mbc-mode'])).toEqual({ticks:0,'mbc-bank':0,'mbc-high':0,'mbc-mode':0});
+  expect(requests).toEqual([]);expect(await page.locator('script,.passed').count()).toBe(0);
 });

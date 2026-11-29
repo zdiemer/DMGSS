@@ -76,7 +76,7 @@ class ArchiveTests(unittest.TestCase):
                 read_source(data, 'bad.zip', 'gb')
 
     def test_unsupported_large_cartridge_is_rejected_before_full_read(self):
-        data = bytearray(262144); data[0x147:0x14A] = bytes([1,3,0])
+        data = bytearray(4194304); data[0x147:0x14A] = bytes([1,7,0])
         class HeaderOnly(io.BytesIO):
             def read(self, size=-1):
                 if size < 0 or size > 0x150:

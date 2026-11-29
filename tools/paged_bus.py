@@ -25,11 +25,8 @@ class PagedBus:
         self.expressions, self.rules, self.fetch_seeds = {}, [], []
         self.data_roots = {'read', 'read2', 'ram-bus-address-word', 'ram-bus-address2-word'}
 
-    def physical(self, address, bank):
-        if not self.rom.mbc1:
-            return address
-        banks = len(self.rom.data) // 16384
-        return f'mod(({address}),16384) + min(1,round(down,({address}) / 16384)) * mod(max(1,{bank}),{banks}) * 16384'
+    def physical(self, address, bank, high='var(--mbc-high)', mode='var(--mbc-mode)'):
+        return self.rom.physical(address, bank, high, mode)
 
     def lookup(self, key, extra, valid):
         fetch = key in ('bus-pc', 'bus-pc1', 'bus-pc2')
@@ -45,7 +42,8 @@ class PagedBus:
             canonical = f'({logical}) - 8192 * max(0,min(1,({logical}) - 57343,65024 - ({logical})))'
             page_property = f'paged-ram-{key}-page'
             self.fetch_seeds.append(f'--{page_property}:calc(round(down,({canonical}) / 256));')
-            physical_next = self.physical(canonical, 'var(--next-mbc-bank)')
+            physical_next = self.physical(canonical, 'var(--next-mbc-bank)',
+                                          'var(--next-mbc-high)', 'var(--next-mbc-mode)')
             self.fetch_seeds.append(f'--{prefix}-page:calc(round(down,({physical_next}) / 256));')
         else:
             page_property = f'ram-{key}-page'
