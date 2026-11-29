@@ -493,3 +493,9 @@ pass of the upstream ROM harness. Full physical RAM fixtures seed independent
 byte patterns, then execute real CSS writes and continuation; they are separate
 from uploaded cartridges, whose RAM starts at zero. Commercial gameplay remains
 unverified, including the selected Tobu Tobu Girl cartridge's later hardware use.
+
+The full 32 KiB nonzero-seed fixture passes Linux WebKit Automatic and Manual
+continuation under a 10 GiB container cap. Measured peaks were 8.14 GiB and
+9.76 GiB respectively, with no cgroup OOM events. Automatic exceeded a 6 GiB
+cap. These are synthetic retention checks, not device-memory requirements for
+every cartridge, and do not certify phone or game compatibility.
