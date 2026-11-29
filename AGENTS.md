@@ -200,7 +200,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   fetch/data semantics and atomic two-lane validation. It has no echo alias.
   A000 cartridge RAM remains unmapped; VRAM is currently accessible regardless
   of LCD mode. Do not claim mode-3 restrictions or PPU rendering.
-- Keep automatic readers to 128 words and manual readers/comparisons to 256/512
+- Keep automatic readers to 128 words and manual readers/comparisons to 128/512
   words so full-state pages remain below browser DOM-depth limits. Manual input
   selectors use the named checkpoint-bank ancestor for bank phase; chunk each
   table into at most 65,536 selectors per sheet. Preserve unique reader classes

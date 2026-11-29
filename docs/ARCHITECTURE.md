@@ -780,7 +780,7 @@ activation, and readiness checks the complete encoded offset before committing.
 Regression tests leave execution unobserved for two minutes before checking
 rewritten RAM and post-HALT retention with both zero and nonzero initial words.
 Manual mode has 133,854 bits per bank (267,718 inputs including power/commit and eight joypad controls).
-Reader groups of 64 and comparison groups of 256 keep the complete document
+Reader groups of 128 and comparison groups of 512 keep the complete document
 below the browser's nesting limit. Readers seed physical RAM and next-register fields without retaining a second source alias
 for every word. Bank phase is non-inheriting; the named checkpoint-bank ancestor
 supplies phase queries; input/copy selector tables are split into bounded stylesheets.
@@ -920,10 +920,14 @@ property count no longer grows with ROM size. Repeated ROM pages share rules,
 and pages containing only the ROM's common fill use that mapped default. The
 validity gates still reject unmapped fetches and protect atomic word accesses.
 
-Automatic readers now group 128 words. Manual readers group 256 fields and
+Automatic readers now group 128 words. Manual readers group 128 fields and
 comparison stages group 512, leaving space for the extra CPU element while
 preserving all 128 instructions and the complete retained state. Generated
 current-map pages have maximum nesting depths 395 (Compatible), 464 (Automatic)
-and 465 (Manual); browser parsing and memory limits still need regression
-coverage. These changes do not add cartridge RAM, expand accepted mapper types,
+and 498 (Manual); browser parsing and memory limits still need regression
+coverage. Manual groups stay small to bound sibling-selector work on native
+bank switches. Readers and comparison nodes reuse the CPU write calculation
+slots: they occupy disjoint elements, and the typed slots do not inherit. This
+saves 512 global property registrations without changing retained state.
+These changes do not add cartridge RAM, expand accepted mapper types,
 or establish game compatibility.
