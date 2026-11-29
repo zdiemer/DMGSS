@@ -23,7 +23,8 @@ async function run(page,expected){
 const vendor=name=>fs.readFileSync(path.join(__dirname,'vendor/mooneye/mbc1',name+'.s'),'utf8');
 const hex=line=>[...line.matchAll(/\$([0-9a-f]{2})/gi)].map(x=>parseInt(x[1],16));
 const enabledRow=hex(vendor('bits_ramg').split('ramg_expectations:')[1].split('\n').find(x=>x.startsWith('.db')));
-const bankData=vendor('ram_256kb').split('bank_data:')[1].split('\n').filter(x=>x.startsWith('.db')).flatMap(hex);
+const bankData=vendor('ram_256kb').split(/^bank_data:\s*$/m)[1].split('\n').filter(x=>x.startsWith('.db')).flatMap(hex);
+if(enabledRow.length!==16||bankData.length!==64)throw new Error('Pinned RAM expectations must contain 16 enable entries and 64 bank bytes');
 
 test('disabled cartridge RAM reads FF and ignores writes without trapping',async({page})=>{
   const code=[...copy(0xA000,0xC000),...write(0xA000,99),...write(0x1FFF,0xFA),
