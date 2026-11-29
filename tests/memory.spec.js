@@ -37,7 +37,7 @@ test('all 256 work RAM bytes survive automatic banks with distinct values',async
   await expect.poll(()=>read(page,['ticks','pc','h','l','f','halted','fault']),{timeout:progressBudget,intervals:[1000,5000]}).toEqual({ticks:770,pc:264,h:192,l:0,f:160,halted:1,fault:0});
   const expected=Object.fromEntries(Array.from({length:256},(_,i)=>['m'+(49152+i),i]));
   expect(await read(page,Object.keys(expected))).toEqual(expected);
-  expect(await page.locator('.scroll-memory').count()).toBe(16801);
+  expect(await page.locator('.scroll-memory').count()).toBe(16805);
 });
 for(const mode of ['automatic','checkpoint'])test(`new work RAM and echo survive a ${mode} bank`,async({page},info)=>{
   test.setTimeout(900000);
@@ -52,7 +52,7 @@ for(const mode of ['automatic','checkpoint'])test(`new work RAM and echo survive
     while(true){
       const state=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
       if(!state['copy-remaining'])break;
-      expect(saved++).toBeLessThan(133854);
+      expect(saved++).toBeLessThan(133870);
       const label=page.locator(`.bank${1-state['bank-phase']}.copy-${state['copy-index']}`);
       if(info.project.name.endsWith('mobile'))await label.tap();else await label.click();
       await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(state['copy-remaining']-1);
@@ -73,21 +73,21 @@ test('echo CB writes and two-byte stores update the physical RAM',async({page})=
 });
 for(const invalid of [false,true])test(`interrupt entry uses the echo stack ${invalid?'atomically on failure':'and RETI returns'}`,async({page})=>{
   const rom=Buffer.alloc(32768);rom.set([0x3C,0xD9],0x40);
-  rom.set([0x31,invalid?0x4B:0,invalid?0xFF:0xE1,0x3E,1,0xEA,0xFF,0xFF,0xE0,0x0F,0xFB,0,0x76],0x100);
+  rom.set([0x31,invalid?0x4D:0,invalid?0xFF:0xE1,0x3E,1,0xEA,0xFF,0xFF,0xE0,0x0F,0xFB,0,0x76],0x100);
   await upload(page,rom,'portable','gb');
   await run(page,invalid
-    ? {ticks:6,tcycles:56,pc:268,sp:65355,ime:1,m65295:225,m65353:0,halted:0,fault:1}
+    ? {ticks:6,tcycles:56,pc:268,sp:65357,ime:1,m65295:225,m65355:0,halted:0,fault:1}
     : {ticks:9,tcycles:100,pc:269,sp:57600,ime:1,m65295:224,m49406:12,m49407:1,a:2,halted:1,fault:0});
 });
-for(const address of [0xFF49])test(`word write at ${address.toString(16)} traps before either lane commits`,async({page})=>{
+for(const address of [0xFF4B])test(`word write at ${address.toString(16)} traps before either lane commits`,async({page})=>{
   await upload(page,[0x31,0x34,0x12,0x08,address&255,address>>8]);
-  await run(page,{ticks:1,tcycles:12,pc:259,sp:4660,m65353:0,halted:0,fault:1});
+  await run(page,{ticks:1,tcycles:12,pc:259,sp:4660,m65355:0,halted:0,fault:1});
 });
 test('echo fetch crosses into the first OAM bytes',async({page})=>{
   await upload(page,[0x3E,0x3E,0xEA,0xFF,0xDD,0x3E,42,0xEA,0,0xFE,0x3E,0x76,0xEA,1,0xFE,0xC3,0xFF,0xFD]);
   await run(page,{ticks:9,tcycles:100,pc:65026,a:42,m56831:62,m65024:42,m65025:118,halted:1,fault:0});
 });
-for(const address of [0xA000,0xFF4A,0xFF03])test(`unimplemented memory ${address.toString(16)} remains a trap`,async({page})=>{
+for(const address of [0xA000,0xFF4C,0xFF03])test(`unimplemented memory ${address.toString(16)} remains a trap`,async({page})=>{
   await upload(page,[0x3E,0x5A,0xEA,address&255,address>>8]);
   await run(page,{ticks:1,pc:258,a:90,m49152:0,m49407:0,halted:0,fault:1});
 });
@@ -121,10 +121,10 @@ for(const [seed,target] of [[0,65535],[1,0]])test(`packed RAM reaches exact scro
   for(const bank of [0,1])expect(await page.locator(`.memory-b${bank}-wram49152`).evaluate(el=>el.scrollTop)).toBe(65536);
 });
 test('packed RAM retains a cross-pair word and commits an atomic boundary trap',async({page})=>{
-  // C001/C002 occupy different pairs. The later FF49/FF4A write must fail whole.
-  const code=[0x31,0x34,0x12,0x08,1,0xC0,0x3E,0xA5,0xEA,0x49,0xFF,0x31,0x78,0x56,...Array(123).fill(0),0x08,0x49,0xFF];
+  // C001/C002 occupy different pairs. The later FF4B/FF4C write must fail whole.
+  const code=[0x31,0x34,0x12,0x08,1,0xC0,0x3E,0xA5,0xEA,0x4B,0xFF,0x31,0x78,0x56,...Array(123).fill(0),0x08,0x4B,0xFF];
   await upload(page,code,'automatic');
-  await run(page,{ticks:128,pc:393,sp:22136,m49152:0,m49153:52,m49154:18,m49155:0,m65183:0,m65353:165,halted:0,fault:1});
+  await run(page,{ticks:128,pc:393,sp:22136,m49152:0,m49153:52,m49154:18,m49155:0,m65183:0,m65355:165,halted:0,fault:1});
 });
 
 for(const address of [0xC0FF,0xE0FF,0xCFFF,0xEFFF,0xDFFF,0xFDFF])test(`word store crosses ${address.toString(16)} without aliasing its lanes`,async({page})=>{

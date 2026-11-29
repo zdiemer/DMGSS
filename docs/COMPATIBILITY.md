@@ -310,7 +310,7 @@ unmapped-memory fixtures move to FE00 or the FDFF/FE00 boundary.
 
 Full-map documents are much larger. Worst-case converter budgets are 16 MiB for
 Compatible, 32 MiB for Automatic, and 144 MiB for Manual. Automatic storage has
-16,801 cells; Manual has 133,854 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
+16,805 cells; Manual has 133,870 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
 performance remain material constraints. Linux WebKit testing does not certify
 this expanded memory on real iOS devices.
 
@@ -345,8 +345,8 @@ existing density restriction; no cartridge size establishes practical game speed
 LCDC (FF40), STAT (FF41), LY (FF44, read-only) and LYC (FF45) are mapped.
 LCDC starts off; STAT reads 84. Enabling LCDC bit 7 starts line 0 in mode 2.
 Disabling it resets the internal line/dot and LY to zero and suppresses LCD
-requests. Background view now uses LCDC bits 0, 3 and 4; window/sprite bits
-retain their values without rendering those layers.
+requests. The committed-memory view uses LCDC bits 0, 3, 4, 5 and 6; sprite bits
+retain their values without rendering sprites.
 
 The fixed-duration model uses 154 lines of 456 T-cycles: visible lines use
 80 dots in mode 2, 172 in mode 3 and 204 in mode 0; lines 144–153 use mode 1.
@@ -363,7 +363,7 @@ This is an **approximation**, not a full or cycle-accurate PPU: mode 3 does not
 vary, startup begins immediately, and the DMG STAT-write glitch, special
 mode-2 request at VBlank entry, model-specific LY/LYC comparison delays and
 sub-M-cycle races are not implemented. VRAM/OAM access restrictions, scanline pixel capture,
-window, sprites and DMA remain absent. No PPU test-ROM pass is claimed.
+scanline window behavior, sprites and DMA remain absent. No PPU test-ROM pass is claimed.
 
 Six generic M-cycle lanes sample the LCD alongside timers. Data reads see the
 final clocked boundary; writes retire atomically afterwards. LYC/STAT/LCDC
@@ -449,7 +449,7 @@ continuation, retained map/tile data, scrolling and native pause/resume.
 
 Automatic and Streaming render the background while paused because continuous
 LCD idle updates exceeded the 6 GiB WebKit browser cap. This is committed memory,
-not scanline output: window, sprites and raster effects remain unsupported.
+not scanline output. The window overlay is described below; sprites and raster effects remain unsupported.
 These component checks do not establish dmg-acid2 or game compatibility, and
 Linux WebKit coverage is not physical iOS certification.
 
@@ -509,3 +509,26 @@ This is the unblocked DMG behavior from
 [Pan Docs](https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range); the current
 experiment does not block OAM by LCD mode or emulate OAM corruption. CGB
 revision-specific values remain unsupported. Other unsupported I/O still traps.
+
+## Window registers and memory view (0.34.0)
+
+WY/WX (FF4A–FF4B) are ordinary retained bytes, initially zero, with CPU reads,
+writes, instruction fetch and independent word lanes. The inspector overlays
+window tiles over the background, starting at WX minus seven and WY. It uses
+LCDC bit 6 for the map, bit 4 for signed/unsigned tiles, and BGP for opaque
+shades; SCX/SCY affect only the background. LCD enable, DMG BG enable and window
+enable all gate the overlay. Off-screen coordinates hide it.
+
+This follows the nominal placement in [Pan Docs window behavior](https://gbdev.io/pandocs/Window.html)
+and [LCDC](https://gbdev.io/pandocs/LCDC.html). It remains a committed-memory
+snapshot: no internal window row counter, mid-frame effects or mode-3 stalls.
+WX=0 fine-scroll and WX=166 monochrome display quirks are not implemented;
+the snapshot uses nominal placement at those values. No hardware-ROM or game
+compatibility follows from this layer alone. Automatic/Streaming still require
+pause to view graphics. The additional tile elements also require browser
+memory; full-document probes remain necessary.
+
+Original tests cover both CPU decoders, frozen writes, two-byte boundaries and
+native continuation. Pixel comparisons independently decode VRAM at 39 window
+positions/map/tile/blanking configurations, including clipped left edges and
+off-screen coordinates. Existing background opacity checks remain in place.

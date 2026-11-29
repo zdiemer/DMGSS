@@ -52,7 +52,7 @@
    tile addressing, SCX/SCY wrap, BGP and LCD/BG blanking. Available in every
    mode and as an optional converted-ROM display. Automatic/Streaming pause
    to inspect; continuous background updates need further memory optimization.
-   Still needed: scanline pixel capture, window, sprites, variable mode-3 timing
+   Still needed: scanline pixel capture, window line timing, sprites, variable mode-3 timing
    and DMG startup/STAT quirks.
 5. Complete SM83 control/timing behavior, hardware interrupt sources, timers and DMA, verified against test ROMs.
 6. **Joypad foundation:** FF00 matrix selection, falling-edge interrupts and native toggle controls in continuation modes. Input is retained at batch boundaries; manual copying stays explicit. Sprites, further cartridge banking and game testing remain.
@@ -106,7 +106,7 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; FEA0–FEFF uses the unblocked DMG unused-bus behavior. Next: DMA and remaining I/O.
 - Reduce RAM propagation work by inheriting unchanged pages through CPU stages;
   retain full memory semantics and both browser decoders.
-- Add window/sprites and a continuously useful display, then address CPU/display
+- Window registers and a paused overlay are implemented; add sprites and a continuously useful display, then address CPU/display
   throughput. The current paused memory view and slow full-bank copies are not
   a playable-game result.
 - Run independent hardware tests plus the selected game's boot, menus and input.
@@ -119,9 +119,10 @@ the CPU pipeline. WebKit peaked at 8.14 GiB under a 10 GiB container limit; the
 same case exceeds 6 GiB. These costs remain a practical compatibility problem.
 
 The official freely distributed **Tobu Tobu Girl** cartridge has been accepted
-through normal ZIP upload with the optional DMG startup profile. A CSS-only
-probe of the cartridge-RAM candidate retired 24,651 instructions and then
-showed a CPU trap. This was before the unused-bus change; the instruction count
-is consistent with the startup's first FEFF write after clearing work RAM.
-No complete boot, title screen or gameplay is verified. A fresh probe with the
-unused-bus change is running; a user-supplied game still needs its own check.
+through normal ZIP upload with the optional DMG startup profile. The unused-bus
+candidate completed the work-RAM, OAM and HRAM clear, then trapped after 25,882
+instructions at PC 0184: `LDH [4A],A`, a write to WY. The new window-register
+milestone addresses that observed blocker. The isolated browser reached a
+9.72 GiB container peak under a 10 GiB limit without OOM; this is not a practical
+mobile-memory claim. No complete boot, title screen or gameplay is verified.
+A user-supplied game still needs its own check.

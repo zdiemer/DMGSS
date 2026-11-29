@@ -5,7 +5,7 @@ from timing import duration
 from timer import DIV, TIMA, TMA, TAC, circuit
 from lcd import LCDC, STAT, LY, LYC, REGISTERS as LCD_REGISTERS, circuit as lcd_circuit
 from serial_io import SB, SC, circuit as serial_circuit, monitor_css
-from background import SCY, SCX
+from background import SCY, SCX, WY, WX
 from joypad import JOYP, circuit as joypad_circuit
 
 REGS = ['b', 'c', 'd', 'e', 'h', 'l', None, 'a']
@@ -13,7 +13,7 @@ RAM = [*range(0x8000, 0xA000), *range(0xC000, 0xE000), *range(0xFE00, 0xFEA0), *
 IF, IE = 0xFF0F, 0xFFFF
 BGP, OBP0, OBP1 = 0xFF47, 0xFF48, 0xFF49
 NATIVE_SUPPORT = '(width:if(style(--x:1):1px;else:2px))'
-MEMORY = [*RAM, IF, IE, DIV, TIMA, TMA, TAC, SB, SC, *LCD_REGISTERS, BGP, OBP0, OBP1, SCY, SCX, JOYP]
+MEMORY = [*RAM, IF, IE, DIV, TIMA, TMA, TAC, SB, SC, *LCD_REGISTERS, BGP, OBP0, OBP1, SCY, SCX, WY, WX, JOYP]
 # DMG's unused OAM tail is a bus aperture, not retained RAM. This follows
 # unblocked reads; OAM access restrictions/corruption remain unimplemented.
 BUS_MEMORY = [*MEMORY, *range(0xFEA0, 0xFF00)]

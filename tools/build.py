@@ -232,7 +232,7 @@ def build_background(out, mode, initial=None, rom=None):
     document = document.replace('Counter cartridge repeatedly increments RAM C000. CPU check tests arithmetic, branches and RAM.', 'Background cartridge writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
     document = document.replace('Counter cartridge: repeatedly increments RAM C000, wrapping at 255. CPU check runs the original diagnostic.', 'Background cartridge: writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
     document = document.replace('Embedded diagnostic: loads, arithmetic, branches and RAM.', 'Background cartridge: writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
-    document = document.replace('</aside>', '<p class="background-note">Background memory view: 160×144 pixels from the selected tile map, tile data, SCX/SCY and BGP. The original ROM draws CSS, then scrolls across both map edges after the first 128 instructions. In Automatic and Streaming modes, pause to view it. This view uses committed memory; it does not capture scanlines. Window, sprites and mid-frame effects are not rendered.</p></aside>')
+    document = document.replace('</aside>', '<p class="background-note">Background memory view: 160×144 pixels from the selected tile map, tile data, SCX/SCY and BGP. The original ROM draws CSS, then scrolls across both map edges after the first 128 instructions. In Automatic and Streaming modes, pause to view it. This view uses committed memory; it does not capture scanlines. The window overlay uses WY/WX and LCDC; sprites, window line timing and mid-frame effects are not rendered.</p></aside>')
     (out / 'index.html').write_text(document)
 
 
@@ -313,6 +313,8 @@ if __name__ == '__main__':
         cartram_fixtures.build(ROOT / 'dist/tests/cartram',build_oam_mode)
         import unused_fixtures
         unused_fixtures.build(ROOT / 'dist/tests/unused',build_oam_mode)
+        import window_fixtures
+        window_fixtures.build(ROOT / 'dist/tests/window',build_oam_mode)
         import joypad_fixtures
         joypad_out=ROOT / 'dist/tests/joypad'
         joypad_fixtures.build(joypad_out)

@@ -1,6 +1,7 @@
 """CSS-only committed-memory background view; no ROM execution or pixel traces."""
 
 SCY, SCX = 0xFF42, 0xFF43
+WY, WX = 0xFF4A, 0xFF4B
 
 
 def install(out):
@@ -20,7 +21,7 @@ def install(out):
     for source in out.glob('*.css'):
         if source.name != 'background.css':
             names.update(re.findall(r'(--[a-zA-Z0-9_-]+)\s*:', source.read_text()))
-    keep = {f'--m{address}' for address in (0xFF40,SCY,SCX,0xFF47)}
+    keep = {f'--m{address}' for address in (0xFF40,SCY,SCX,0xFF47,WY,WX)}
     # CPU clock/copy variables must not invalidate every tile on each idle tick.
     boundary = '.bg-view{' + ''.join(f'{name}:initial;' for name in sorted(names)
         if name not in keep and not name.startswith('--vram')) + '}'
@@ -28,14 +29,14 @@ def install(out):
 
 
 def markup():
-    # One extra tile in each direction covers the low three scroll bits.
-    cells = []
-    for y in range(19):
-        for x in range(21):
-            cells.append(f'<div class="bg-cell" style="--bg-x:{x};--bg-y:{y}">'
-                         '<div class="bg-tile-address">'
-                         '<div class="bg-paint"></div></div></div>')
-    return '<div class="bg-view" role="img" aria-label="160 by 144 background memory view">' + ''.join(cells) + '</div>'
+    def cells(rows, extra=''):
+        return ''.join(f'<div class="bg-cell{extra}" style="--bg-x:{x};--bg-y:{y}">'
+                       '<div class="bg-tile-address"><div class="bg-paint"></div></div></div>'
+                       for y in range(rows) for x in range(21))
+    # Background needs a spare row/column for fine scrolling. The window begins
+    # at its own origin, independent of SCX/SCY; clip its leftmost seven pixels.
+    return ('<div class="bg-view" role="img" aria-label="160 by 144 background and window memory view">'
+            + cells(19) + '<div class="window-plane">' + cells(18, ' window-cell') + '</div></div>')
 
 
 def stylesheet():
@@ -65,6 +66,18 @@ def stylesheet():
 .bg-tile-address {container-name:bg-tile-address;
  --bg-id:mod(round(down,var(--bg-word) / pow(256,var(--bg-selected-lane))),256);
  --bg-tile:calc(var(--bg-id) + 256 * (1 - var(--bg-unsigned)) * (1 - round(down,var(--bg-id) / 128)));}
+''')
+    rules.append('''
+@property --window-visible {syntax:"<integer>";inherits:true;initial-value:0;}
+.window-plane {position:absolute;inset:0;overflow:hidden;container-name:window-plane;
+ --bg-sx:0;--bg-sy:0;--bg-map:mod(round(down,var(--m65344) / 64),2);
+ --window-visible:calc(mod(round(down,var(--m65344) / 32),2) * max(0,min(1,167 - var(--m65355,0))) * max(0,min(1,144 - var(--m65354,0))));}
+.window-cell {
+ left:calc((var(--m65355,0) - 7 + 8 * var(--bg-x)) * 100% / 160);
+ right:calc(100% - (var(--m65355,0) - 7 + 8 * (var(--bg-x) + 1)) * 100% / 160);
+ top:calc((var(--m65354,0) + 8 * var(--bg-y)) * 100% / 144);
+ bottom:calc(100% - (var(--m65354,0) + 8 * (var(--bg-y) + 1)) * 100% / 144);}
+@container window-plane style(--window-visible:0) {.window-cell {display:none;}}
 ''')
     # Select one of 16 packed map words locally; one fewer DOM level matters
     # when a full CPU state is inherited by hundreds of visible tile slots.

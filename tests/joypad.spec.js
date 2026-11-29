@@ -23,7 +23,7 @@ for(const mode of ['automatic','streaming'])test(`native joypad buttons wake HAL
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming requires CSS if()');test.setTimeout(600000);
   await page.goto(`/tests/joypad/${mode}/`);
   expect(await page.locator('input').count()).toBe(9);
-  expect(await page.locator('.scroll-memory').count()).toBe(16801);
+  expect(await page.locator('.scroll-memory').count()).toBe(16805);
   await page.locator('.power-switch').click();
   await expect.poll(()=>read(page,['ticks','halted','fault']),{timeout:180000,intervals:[1000,5000]}).toEqual({ticks:12,halted:1,fault:0});
   await page.locator('label[for="joy-right"]').click();
@@ -62,7 +62,7 @@ test('manual input is retained without replay while saving bits',async({page})=>
   // Bound real copying separately from each native action; hidden controls fail quickly.
   test.setTimeout(1200000);
   await page.goto('/tests/joypad/checkpoint/');
-  expect(await page.locator('input').count()).toBe(267718);
+  expect(await page.locator('input').count()).toBe(267750);
   await page.locator('.power-switch').click();
   const first={ticks:12,pc:354,m49152:0,m49154:0};
   expect(await read(page,Object.keys(first))).toEqual(first);
