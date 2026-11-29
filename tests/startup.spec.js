@@ -3,7 +3,7 @@ const {readState:read}=require('./helpers/state');
 const {pathToFileURL}=require('node:url');
 const {execFileSync}=require('node:child_process');
 const initial={ticks:0,pc:256,a:1,b:0,c:19,d:0,e:216,h:1,l:77,f:176,sp:65534,ime:0,
-  m65284:171,m65295:225,m65344:145,m65345:133,m65348:0,m65351:252,'lcd-line':153,'lcd-dot':4};
+  m65284:171,m65295:225,m65344:145,m65345:133,m65348:0,m65351:252,m65318:129,m65317:243,m65316:119,m65298:243,'apu-length1':64,'apu-shadow':1985,'apu-frame':0,'lcd-line':153,'lcd-dot':4};
 function cartridge(checksum=42){
  const rom=Buffer.alloc(32768);rom.set([0xC3,0x50,1],0x100);rom[0x14D]=checksum;
  // JP + 127 NOPs fill the first batch. Only browser CSS executes the tail.

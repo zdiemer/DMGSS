@@ -310,7 +310,7 @@ unmapped-memory fixtures move to FE00 or the FDFF/FE00 boundary.
 
 Full-map documents are much larger. Worst-case converter budgets are 16 MiB for
 Compatible, 32 MiB for Automatic, and 144 MiB for Manual. Automatic storage has
-16,805 cells; Manual has 133,870 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
+16,897 cells; Manual has 134,216 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
 performance remain material constraints. Linux WebKit testing does not certify
 this expanded memory on real iOS devices.
 

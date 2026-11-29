@@ -19,6 +19,7 @@ class StartupTests(unittest.TestCase):
                              dict(a=1,f=flags,b=0,c=19,d=0,e=216,h=1,l=77,pc=256,sp=65534))
             self.assertEqual([state[k] for k in ['m65284','m65295','m65344','m65345','m65348','m65351','m65535']],
                              [171,225,145,133,0,252,0])
+            self.assertEqual([state[k] for k in ['m65318','m65317','m65316','m65297','m65298','m65299','m65300','apu-length1','apu-shadow']], [129,243,119,128,243,193,7,64,1985])
             self.assertEqual([state[k] for k in ['div-low','lcd-line','lcd-dot']], [0,153,4])
 
     def test_invalid_or_raw_profile_is_rejected(self):

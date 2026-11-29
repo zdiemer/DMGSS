@@ -65,7 +65,7 @@ test('all 8192 VRAM bytes survive automatic banks and every page write',async({p
   for(let i=0;i<8192;i++)expected['m'+(32768+i)]=(i*43+(i>>8)*31+7)&255;
   for(let p=0;p<32;p++){expected['m'+(32768+p*256+127)]=p+17;expected['m'+(32768+p*256+128)]=p+1;}
   expect(await read(page,Object.keys(expected))).toEqual(expected);
-  expect(await page.locator('.scroll-memory').count()).toBe(16805);
+  expect(await page.locator('.scroll-memory').count()).toBe(16897);
 });
 for(const seed of [0,0x3412])test(`VRAM retains a rewrite after returning to seed ${seed}`,async({page})=>{
   test.setTimeout(900000);await page.goto(`/tests/video/reactivate-${seed}/`);
