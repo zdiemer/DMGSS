@@ -225,3 +225,11 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   No fixed nginx/application upload-byte cap; physical memory/storage and
   supported cartridge hardware still constrain successful execution. Keep these
   distinctions visible until larger mappers and game compatibility are verified.
+
+- Converter startup defaults to the existing diagnostic reset. The optional DMG
+  profile initializes documented CPU and implemented I/O registers only; it never
+  executes or bundles a boot ROM. For DMG ABC, F is 80 when header checksum 014D
+  is zero, B0 otherwise. Preserve the profile through native reset and downloads.
+  RAM/VRAM remain deterministic zero (no boot logo). Divider low=0 and internal
+  LCD line153/dot4 are explicit phase approximations, not measured boot timing.
+  Do not confuse a startup register profile with missing hardware/game support.
