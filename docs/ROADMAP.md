@@ -168,3 +168,34 @@ still take effect at the instruction boundary, including word transfers.
 LCD-mode VRAM/OAM restrictions, corruption and sprites remain unimplemented.
 Original component tests use the timing and mapping documented by Mooneye;
 passing them is not a whole Mooneye ROM or game compatibility claim.
+
+## Automatic storage propagation (0.37 candidate)
+
+Automatic and Streaming storage can capture bounded marker-target expressions
+at the CPU output, then clear inherited work/video/cartridge RAM aliases before
+the scroll-cell descendants. Source-bank immutability, activation and complete
+readiness remain unchanged. Never-used cells have constant zero targets; both
+banks share their marker rule to preserve generated-document size budgets.
+
+The layout uses the existing native-CSS-conditional capability gate. Browsers
+without that capability retain the original marker calculations. Applying the
+scoped layout unconditionally raised the Linux WebKit RAM-fill peak from about
+3.0 GiB to 5.6 GiB, despite passing retention tests. Forced-fallback Chromium
+coverage checks every work-RAM byte as well as the selected storage path.
+
+Full 8/32 KiB cartridge-RAM retention passed in Chromium and Linux WebKit. The
+Chromium cases took 1.7/5.2 minutes, compared with 1.6/5.2 minutes on the unchanged
+DMA commit. The WebKit sequence approached its 10 GiB container cap without an
+OOM kill; the earlier isolated 8.14 GiB measurement is not a current upper bound.
+
+The preceding APU debug continuation was killed at the 10 GiB container limit;
+its last recorded state was 55,040 instructions without a CPU fault. Two storage
+experiments reached a paused 61,568-instruction checkpoint with identical values
+for all 12,695 retained fields and no runtime scripts or requests. These resumed
+actual CSS state from instruction 45,312; they are not fresh-upload boot tests.
+Running memory remained about 7.5 GiB, so this is still far from mobile-ready.
+Gated-layout retention passed in both engines, including the forced fallback
+and desktop checks. A continuation from the complete 60,672-instruction CSS
+checkpoint has crossed the 16-bit counter wrap without a fault; observation is
+still in progress. No title screen, gameplay or useful execution speed is
+established.

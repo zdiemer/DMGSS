@@ -132,6 +132,15 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   seeding the CPU, never inherit unevaluated arithmetic through its stages.
   Test zero/nonzero seeds and unattended post-HALT retention. FFFE and IE remain
   separate; peripheral fields are never paired.
+- Scope Automatic/Streaming storage targets only behind NATIVE_SUPPORT. Resolve
+  bounded target expressions against CPU output before resetting inherited RAM
+  aliases below them. Browsers without native CSS conditionals retain the
+  original marker calculations: applying the reset scope in Linux WebKit
+  increased memory use. Query the named CPU-output container when hiding unused
+  cells, and keep their scoped targets constant zero. Emit capture declarations
+  before those conditional zero overrides. Once activated, cells must
+  remain laid out, including after rewriting the seed value. Verify native and
+  forced-fallback paths, all physical RAM bytes, and the largest cartridge RAM.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
   immutability during every bit save, and the 134,242-bit complete-bank check.
@@ -309,6 +318,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Automatic retention fixture passed Linux WebKit at an 8.14 GiB container peak
   under a 10 GiB cap; fresh 6 GiB attempts failed. This is a resource measurement,
   not iOS certification or a promise that arbitrary games fit in that memory.
+  The later 8/32 KiB sequence with APU/DMA and gated storage approached the
+  10 GiB cap without an OOM kill; leave headroom for page transitions.
 
 - FEA0–FEFF is an unused DMG bus aperture, not RAM. Reads and instruction
   fetch return zero; writes retire without storage or aliasing. Include the

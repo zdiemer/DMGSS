@@ -145,9 +145,19 @@ test('DE00 has no FE00 echo alias',async({page})=>{
   await upload(page,[0x3E,42,0xEA,0,0xDE,0xFA,0,0xFE,0x76]);
   await run(page,{ticks:4,pc:265,a:0,m56832:42,m65024:0,halted:1,fault:0});
 });
-test('all 8192 physical bytes survive automatic banks, including page crossings',async({page})=>{
+for(const fallback of [false,true])test(`all 8192 physical bytes survive automatic banks, including page crossings${fallback?' without native CSS':''}`,async({page},info)=>{
+  test.skip(fallback&&info.project.name==='webkit-mobile','WebKit already exercises the capability fallback');
   test.setTimeout(900000);
+  if(fallback)await page.route('**/*.css',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,body:(await response.text()).replaceAll('(width:if(style(--x:1):1px;else:2px))','(unknown-property: unsupported)')});
+  });
   await page.goto('/automatic/tests/full-ram/all-bytes/');
+  const native=await page.evaluate(()=>CSS.supports('width','if(style(--x:1):1px;else:2px)'));
+  const captured=await page.locator('.memory-targets').evaluate(el=>getComputedStyle(el).getPropertyValue('--target-wram49152'));
+  // Unused targets must be literal zero, not an equivalent inherited formula:
+  // the shortcut avoids resolving RAM dependencies for hidden scroll cells.
+  expect(captured.trim()).toBe(native&&!fallback?'0':'');
   await run(page,{ticks:133,pc:521,sp:8240,a:32,b:17,c:32,halted:1,fault:0});
   const expected={};
   for(let i=0;i<8192;i++)expected['m'+(49152+i)]=(i*73+(i>>8)*19+11)&255;
