@@ -7,6 +7,7 @@ from lcd import LCDC, STAT, LY, LYC, REGISTERS as LCD_REGISTERS, circuit as lcd_
 from serial_io import SB, SC, circuit as serial_circuit, monitor_css
 from background import SCY, SCX, WY, WX
 from joypad import JOYP, circuit as joypad_circuit
+from oam_dma import DMA, circuit as dma_circuit, source_circuit as dma_sources, busy as dma_busy, permitted as dma_permitted
 from apu import REGISTERS as APU_REGISTERS, circuit as apu_circuit, read as apu_read
 
 REGS = ['b', 'c', 'd', 'e', 'h', 'l', None, 'a']
@@ -14,7 +15,7 @@ RAM = [*range(0x8000, 0xA000), *range(0xC000, 0xE000), *range(0xFE00, 0xFEA0), *
 IF, IE = 0xFF0F, 0xFFFF
 BGP, OBP0, OBP1 = 0xFF47, 0xFF48, 0xFF49
 NATIVE_SUPPORT = '(width:if(style(--x:1):1px;else:2px))'
-MEMORY = [*RAM, IF, IE, DIV, TIMA, TMA, TAC, SB, SC, *LCD_REGISTERS, BGP, OBP0, OBP1, SCY, SCX, WY, WX, JOYP, *APU_REGISTERS]
+MEMORY = [*RAM, IF, IE, DIV, TIMA, TMA, TAC, SB, SC, *LCD_REGISTERS, BGP, OBP0, OBP1, SCY, SCX, WY, WX, JOYP, DMA, *APU_REGISTERS]
 # DMG's unused OAM tail is a bus aperture, not retained RAM. This follows
 # unblocked reads; OAM access restrictions/corruption remain unimplemented.
 BUS_MEMORY = [*MEMORY, *range(0xFEA0, 0xFF00)]
@@ -229,6 +230,9 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     lcd_expr, lcd_states = lcd_circuit(equals)
     joypad_expr, joypad_states = joypad_circuit(equals)
     apu_expr, apu_states = apu_circuit(equals)
+    dma_expr, dma_states = dma_circuit(equals)
+    dma_source_expr, dma_roots, dma_css = dma_sources(rom, memory_words, choose, phased)
+    dma_expr.update(dma_source_expr)
     read_memory = {i: f'var(--m{i})' for i in MEMORY if not packed(i)}
     # Peripheral data reads observe the final M-cycle. Opcode/immediate fetch still
     # uses the old bank; full bus scheduling is a separate milestone.
@@ -237,6 +241,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
                         SB:'var(--serial-sb)', SC:'var(--serial-sc)',
                         STAT:'var(--lcd-status6)', LY:'var(--lcd-ly6)', JOYP:'var(--joypad-read)'})
     read_memory.update({i: apu_read(i,clocked=True) for i in APU_REGISTERS})
+    read_memory.update({0xFE00+i:f'var(--dma-oam{i})' for i in range(160)})
     ops = instruction_set()
     # A service step is not an opcode or a retired instruction. It uses the
     # same atomic two-lane stack path and takes one generic pipeline stage.
@@ -250,6 +255,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     memory_expr, native_memory = {}, {}
     from paged_bus import PagedBus
     bus = PagedBus(rom, choose_math, memory_words, word_name, rom_queries=paged_rom) if phased else None
+    if bus: bus.data_roots.update(dma_roots)
     def lookup(key, extra, valid):
         prefix = f'ram-{key}'
         physical = rom.ram_physical(f'var(--{key})')
@@ -304,6 +310,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     props.update(dict.fromkeys(lcd_expr,0))
     props.update(dict.fromkeys(joypad_expr,0))
     props.update(dict.fromkeys(apu_expr,0))
+    props.update(dict.fromkeys(dma_expr,0))
     props.update({'timer-if':224,'serial-if':224,'hardware-if':224,'lcd-final-if':224,'joypad-final-if':224,'resume':0})
     css = '\n'.join(f'@property --{k} {{syntax:"<integer>";inherits:true;initial-value:{v};}}' for k, v in props.items())
     expr = {
@@ -424,6 +431,22 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     expr.update(rom.lookup_expr)
     # FF is now RST 38: an unmapped byte must not turn into a synthetic call.
     expr['invalid'] = 'calc(max(1 - var(--known), (1 - var(--irq)) * (1 - var(--fetch-valid)), var(--access) * max(1 - var(--valid), var(--word) * (1 - var(--valid2)))))'
+    # Explicit traps for unmodeled DMA bus conflicts; OAM and FF46 have defined
+    # behavior. Fetch validity is checked per fetched byte before retirement.
+    for lane,key in enumerate(('pc','pc1','pc2')):
+        blocked = dma_busy(str(lane+1))
+        allowed = dma_permitted('bus-'+key)
+        expr[f'fetch{lane}'] = f'calc(({expr[f"fetch{lane}"]}) * (1 - ({blocked}) * (1 - ({allowed}))))'
+        name=('raw-opcode','imm','upper')[lane]
+        oam=f'max(0,min(1,var(--bus-{key}) - 65023,65184 - var(--bus-{key})))'
+        expr[name]=f'calc(({expr[name]}) * (1 - ({blocked}) * ({oam})) + 255 * ({blocked}) * ({oam}))'
+    for suffix in ('','2'):
+        key='bus-address'+suffix
+        allowed=dma_permitted(key)
+        blocked=f'max(var(--writing) * var(--dma-busy-write{suffix}),(1 - var(--writing) + var(--dma-rmw)) * var(--dma-busy-read{suffix}))'
+        expr[f'valid{suffix}']=f'calc(({expr[f"valid{suffix}"]}) * (1 - ({blocked}) * (1 - ({allowed}))))'
+        oam=f'max(0,min(1,var(--{key}) - 65023,65184 - var(--{key})))'
+        expr[f'read{suffix}']=f'calc(({expr[f"read{suffix}"]}) * (1 - var(--dma-busy-read{suffix}) * ({oam})) + 255 * var(--dma-busy-read{suffix}) * ({oam}))'
     expr['enabled'] = 'calc(var(--run, 1) * (1 - max(var(--sleeping), var(--fault), var(--invalid))))'
     for suffix in ('','2'):
         wave = f'max(0,min(1,var(--bus-address{suffix}) - 65327,65344 - var(--bus-address{suffix})))'
@@ -435,6 +458,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     expr.update(lcd_expr)
     expr.update(joypad_expr)
     expr.update(apu_expr)
+    expr.update(dma_expr)
     acknowledged = f'(var(--m{IF}) - var(--enabled) * var(--irq) * var(--irq-mask))'
     expr['timer-if'] = f'calc({acknowledged} + var(--timer-request6) * (1 - mod(round(down,{acknowledged} / 4),2)) * 4)'
     expr['serial-if'] = 'calc(var(--timer-if) + 8 * var(--serial-done) * (1 - mod(round(down,var(--timer-if) / 8),2)))'
@@ -442,6 +466,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     expr['lcd-final-if'] = 'calc(var(--hardware-if) + 2 * var(--lcd-write-request) * (1 - mod(round(down,var(--hardware-if) / 2),2)))'
     expr['joypad-final-if'] = 'calc(var(--lcd-final-if) + 16 * var(--joypad-write-request) * (1 - mod(round(down,var(--lcd-final-if) / 16),2)))'
     css += bus.emit(expr) if bus else '\n.machine {' + ''.join(f'--{k}:{v};' for k, v in expr.items()) + '}\n'
+    css += '\n' + dma_css + '\n'
     if native_memory and not phased:
         css += f'\n@supports {NATIVE_SUPPORT} {{\n.machine {{' + ''.join(f'--{k}:{v};' for k,v in native_memory.items()) + '}\n}\n'
     states = {}
@@ -506,9 +531,16 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     states.update(lcd_states)
     states.update(joypad_states)
     states.update(apu_states)
+    states.update(dma_states)
+    for offset in range(160):
+        addr=0xFE00+offset
+        hit='var(--enabled) * var(--writing)'
+        first=f'({equals("bus-address",addr)}) * (1 - var(--dma-busy-write))'
+        second=f'var(--word) * ({equals("bus-address2",addr)}) * (1 - var(--dma-busy-write2))'
+        states[f'm{addr}']=(0,f'calc(var(--dma-oam{offset}) + ({hit}) * (({first}) * (var(--write) - var(--dma-oam{offset})) + ({second}) * (var(--write2) - var(--dma-oam{offset}))))')
     css += storage(states)
     pending = ' + '.join(f'mod(round(down,var(--m{IF}) / {1<<bit}),2) * mod(round(down,var(--m{IE}) / {1<<bit}),2)' for bit in range(5))
-    css += '\n.machine{--resume:calc(min(1,' + pending + f' + mod(round(down,var(--m{TAC}) / 4),2) + var(--timer-reload) + round(down,var(--m{SC}) / 128) * mod(var(--m{SC}),2) + round(down,var(--m{LCDC}) / 128) + var(--apu-live)));}}\n'
+    css += '\n.machine{--resume:calc(min(1,' + pending + f' + mod(round(down,var(--m{TAC}) / 4),2) + var(--timer-reload) + round(down,var(--m{SC}) / 128) * mod(var(--m{SC}),2) + round(down,var(--m{LCDC}) / 128) + var(--apu-live) + var(--dma-live)));}}\n'
     for name in ['pc', 'a', 'b', 'f', 'sp', 'ticks', 'tcycles', *[f'm{i}' for i in (DIV,TIMA,TMA,TAC,SB,SC,*LCD_REGISTERS,BGP,OBP0,OBP1,SCY,SCX,JOYP,0xFE00,0xFE9F)]]:
         css += f'.register-{name}::after {{counter-reset:value var(--{name});content:counter(value);}}\n'
     for pair in ('bc', 'de', 'hl'):

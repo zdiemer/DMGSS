@@ -105,7 +105,7 @@ validation of the new checkpoint mode below.
 ## Manual checkpoints (build 05)
 
 `/checkpoint/` feeds the same 128-stage arithmetic CPU from one of two reusable
-native HTML checkbox banks. Each bank stores 134,216 bits, including CPU registers,
+native HTML checkbox banks. Each bank stores 134,242 bits, including CPU registers,
 bookkeeping, peripheral state and 16,671 bytes of RAM/VRAM/OAM/HRAM. A commit checkbox selects the source bank.
 No DOM nodes are appended: every run uses the same inputs and CPU stages.
 
@@ -132,7 +132,7 @@ without raising the stage budget or precomputing a ROM execution trace.
 
 This is not automatic state capture: one tap/key activation is needed per
 changed bit, plus commit. The counter demo usually takes a few saves per batch;
-a program rewriting most of memory can require up to 134,216. Visually hidden storage
+a program rewriting most of memory can require up to 134,242. Visually hidden storage
 inputs hold their native checked state.
 There is no disk persistence. Reset/reload restores both banks to their defaults;
 pause keeps a partial copy and displays the last committed source state.
@@ -160,7 +160,7 @@ using touch input; current WebKit and Chromium receive the full regression suite
 with CSS scroll snapping and scroll-driven animations. No click sequence, script,
 server request or precomputed ROM trace clocks the machine after Run.
 
-There are two banks of 8,448 scroll cells plus one commit cell (16,897 total),
+There are two banks of 8,452 scroll cells plus one commit cell (16,905 total),
 covering 8,591 CPU, memory and peripheral fields. Adjacent physical RAM bytes
 share one 16-bit cell; CPU reads and writes remain byte-addressed. Each cell's native vertical scroll offset stores an integer. A marker
 is positioned at the desired value in pixels; mandatory scroll snapping moves
@@ -770,7 +770,7 @@ Both use the page-first decoder and the same 256 typed write slots. Two-byte
 accesses validate both addresses before either lane commits, including the
 9FFF/A000 boundary. Only the first tile's 16 bytes are decoded for the viewer.
 
-Automatic mode has 16,897 cells, with 128 words per reader. Packed WRAM/VRAM
+Automatic mode has 16,905 cells, with 128 words per reader. Packed WRAM/VRAM
 reserve offset zero for a cell that has never activated. Offsets 1..65,536
 encode one plus the word's difference from its initial value modulo 65,536.
 Once either bank has a nonzero offset, both cells remain laid out permanently,
@@ -783,7 +783,7 @@ active; no extra cells or inherited fields are needed. The copy target preserves
 activation, and readiness checks the complete encoded offset before committing.
 Regression tests leave execution unobserved for two minutes before checking
 rewritten RAM and post-HALT retention with both zero and nonzero initial words.
-Manual mode has 134,216 bits per bank (268,442 inputs including power/commit and eight joypad controls).
+Manual mode has 134,242 bits per bank (268,494 inputs including power/commit and eight joypad controls).
 Reader groups of 128 and comparison groups of 512 keep the complete document
 below the browser's nesting limit. Readers seed physical RAM and next-register fields without retaining a second source alias
 for every word. Bank phase is non-inheriting; the named checkpoint-bank ancestor
@@ -872,7 +872,7 @@ regions. FE9F/FEA0 now commits its OAM byte while discarding the unused byte.
 
 Automatic storage pairs OAM into 80 ordinary 16-bit scroll words; Manual stores
 all 1,280 OAM bits plus both palette bytes. Together with existing state this
-uses 16,897 scroll cells or 134,216 bits per manual bank. CPU byte semantics
+uses 16,905 scroll cells or 134,242 bits per manual bank. CPU byte semantics
 and the complete-bank readiness check are unchanged. The inspector exposes
 both palettes and the first/last OAM bytes.
 
@@ -1011,7 +1011,7 @@ so pause, fault and rejected bus accesses preserve every APU field.
 
 46 additional fields (346 bits) retain raw registers, 16 wave bytes, four length
 counters, frame phase and sweep state. Base memory now uses 8,591 retained fields,
-16,897 scroll cells, or 134,216 bits per manual bank. Peripheral bytes are not
+16,905 scroll cells, or 134,242 bits per manual bank. Peripheral bytes are not
 packed with ordinary RAM. The wave length needs 9 bits and sweep shadow 11 bits.
 
 The circuit includes power/reset behavior, writable-off DMG length loads,
@@ -1024,3 +1024,29 @@ with the channel disabled even when sound power is off.
 References: [APU registers](https://gbdev.io/pandocs/Audio_Registers.html),
 [hardware measurements](https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware),
 and [DMG boot disassembly](https://codeberg.org/ISSOtm/gb-bootroms/src/commit/443d7f057ae06e8d1d76fa8083650cf0be2cd0ae/src/dmg.asm).
+
+
+## Timed OAM DMA
+
+`oam_dma.py` retains FF46, the current source page, copied-byte index (0–160),
+and a two-cycle pending-start counter. Generic CPU durations or HALT idle clocks
+advance the old transfer until the pending counter expires, then advance the new
+transfer. Each destination byte selects its last applicable write; a restart can
+therefore update bytes from two source pages within one CPU operation.
+
+Source pages translate through the existing mapper. ROM and RAM selector spaces
+are separate, including large ROMs whose physical offsets overlap RAM addresses.
+The old and new sources each use 40 non-inheriting CSS `<number>` slots with four
+bytes per slot. Their maximum is 2^32−1, exactly representable as a CSS number;
+they are combinational values, never scroll or checkbox storage. Retained RAM
+continues to use 16-bit words, and retained OAM uses individual bytes.
+
+The two source tables are queried only when copying. OAM read/write timing uses
+the CPU access M-cycle, including the earlier read of an RMW operation and the
+two lanes of stack/word transfers. A DMA-register write itself retains the
+existing final-instruction-boundary approximation. Unsupported non-HRAM DMA
+conflicts trap before the CPU operation or peripherals commit; FF46 and the OAM
+blocked-read/discarded-write behavior are supported explicitly.
+
+Four retained fields add 26 bits: base storage is 8,595 fields, 16,905 scroll
+cells, or 134,242 bits per manual bank (268,494 native inputs with controls).

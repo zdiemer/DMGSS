@@ -6,11 +6,13 @@ to the runtime result, then a one-pixel scroll cell commits the completed bank.
 from work_memory import pack_initial, seed_property
 from joypad import lines
 from apu import WIDTHS as APU_WIDTHS
+from oam_dma import WIDTHS as DMA_WIDTHS
 from cpu import RAM, machine, tile_css
 from portable import storage, READER_DEPTH_LIMIT
 
 
 def modulus(name):
+    if name in DMA_WIDTHS: return 2 ** DMA_WIDTHS[name]
     if name in APU_WIDTHS: return 2 ** APU_WIDTHS[name]
     if name == 'mbc-bank': return 32
     if name == 'mbc-high': return 4
@@ -158,7 +160,7 @@ def generate(rom, initial=None, arithmetic=True):
     # wake on an enabled request or advance a live peripheral / pending reload.
     pending = ' + '.join(f'mod(round(down,var(--seed-m65295) / {1<<bit}),2) * mod(round(down,var(--seed-m65535) / {1<<bit}),2)' for bit in range(5))
     pending += ' + mod(round(down,var(--seed-m65287) / 4),2) + var(--seed-timer-reload) + round(down,var(--seed-m65282) / 128) * mod(var(--seed-m65282),2) + round(down,var(--seed-m65344) / 128)'
-    pending += ' + round(down,var(--seed-m65318) / 128)'
+    pending += ' + round(down,var(--seed-m65318) / 128) + max(0,160 - var(--seed-dma-index)) + var(--seed-dma-pending)'
     pending += ' + abs(var(--seed-joypad-held) - var(--joypad-requested,0)) + abs(var(--seed-joypad-lines) - (' + lines('mod(round(down,var(--seed-m65280) / 16),4)', 'var(--seed-joypad-held)') + '))'
     # Materialize complete-bank comparisons in bounded groups. The output is
     # disjoint from the source readers, so their non-inheriting integer slots

@@ -103,7 +103,7 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   retained through all modes and reset; RAM/VRAM and internal phases remain
   explicit approximations.
 - Joypad: native toggle controls, retained batch input, FF00 selection and falling-edge
-  interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; FEA0–FEFF uses the unblocked DMG unused-bus behavior. Next: DMA and remaining I/O.
+  interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; FEA0–FEFF uses the unblocked DMG unused-bus behavior. OAM DMA now retains timed transfers; remaining work includes general DMA bus conflicts and remaining I/O.
 - Reduce RAM propagation work by inheriting unchanged pages through CPU stages;
   retain full memory semantics and both browser decoders.
 - Window registers and a paused overlay are implemented; add sprites and a continuously useful display, then address CPU/display
@@ -145,5 +145,26 @@ existing instruction-boundary timing approximation. The startup profile includes
 the final boot-chime latches with an explicit phase-zero approximation.
 
 The previously recorded fresh Tobu upload stopped at NR52 before this change.
-A fresh APU-enabled upload still needs validation; component tests are not game
-compatibility evidence.
+A fresh APU-enabled normal ZIP upload passed NR52 and reached 44,160 instructions
+without a fault in a 45-minute observation. Native pause settled at 45,312
+instructions (PC 0934), with all 12,691 retained fields captured from CSS. It
+made no runtime requests and contained no scripts. This still does not verify a
+completed boot, title screen or gameplay. A debug continuation from that captured
+state is separate from fresh-upload acceptance.
+
+
+## OAM DMA milestone (0.36 candidate)
+
+FF46 schedules a 160-byte transfer from the currently mapped ROM, VRAM,
+cartridge RAM or WRAM. One M-cycle passes before copying begins; a restart lets
+the previous transfer run during that delay. DMG source pages E0–FF mirror
+C0–DF. Progress and source selection survive continuation banks and HALT idle
+clocks; pause and faults freeze them. OAM reads return FF and writes are ignored
+while the DMA bus is occupied.
+
+The CPU may use HRAM and FF46 during DMA. Other conflicts trap pending actual
+bus-arbitration behavior; this is not a complete DMA bus scheduler. CPU writes
+still take effect at the instruction boundary, including word transfers.
+LCD-mode VRAM/OAM restrictions, corruption and sprites remain unimplemented.
+Original component tests use the timing and mapping documented by Mooneye;
+passing them is not a whole Mooneye ROM or game compatibility claim.

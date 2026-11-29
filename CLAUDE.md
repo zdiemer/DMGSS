@@ -123,7 +123,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
   preserve upstream expectations and separate full-map retention tests.
-- Automatic mode has 16,897 scroll cells and grouped, non-inheriting raw timeline
+- Automatic mode has 16,905 scroll cells and grouped, non-inheriting raw timeline
   readers. Disable snapping on the source bank and whenever copying is disabled.
   WRAM/VRAM offset zero means never activated; 1..65,536 encode the word relative
   to its initial value. Once either bank activates a word, never hide its cells
@@ -134,7 +134,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   separate; peripheral fields are never paired.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
-  immutability during every bit save, and the 134,216-bit complete-bank check.
+  immutability during every bit save, and the 134,242-bit complete-bank check.
   Avoid inheriting unevaluated bit sums or thousands of raw animation values.
 - Browser memory is a release constraint: run full-map probes in an isolated
   browser process/container with a hard memory limit, not beside the workspace
@@ -342,3 +342,18 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   unimplemented. Trap active wave-RAM data/fetch operations atomically instead
   of fabricating hardware behavior. Boot profile latches match the final chime;
   sequencer phase zero and zero wave RAM are explicit approximations.
+
+- OAM DMA retains FF46, source page, index 0–160 and pending delay 0–2. The
+  M-cycle after a write continues any old transfer; the following cycle starts
+  the new 160-byte copy. Preserve partial/restarted copies across every bank,
+  HALT idle clocks and pause/fault freezes. FF46 writes still occur at the
+  existing instruction boundary; do not claim full CPU bus scheduling.
+- DMA sources use current mapper wiring, including DMG E0–FF -> C0–DF aliases
+  and disabled/absent cartridge RAM returning FF. Keep ROM and RAM physical
+  selector spaces separate. Four-byte source slots use exact `<number>` values
+  up to 2^32−1; they are combinational, never retained storage.
+- During DMA, HRAM and FF46 remain usable. OAM reads FF and discards writes
+  while occupied, using the correct read/write lane offsets; other bus conflicts
+  explicitly trap pending arbitration support. LCD-mode restrictions, OAM
+  corruption and sprites are still absent. Never claim whole upstream ROM
+  passes from original component/retention tests.
