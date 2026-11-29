@@ -32,7 +32,7 @@ A diagnostic Tobu Tobu Girl checkpoint at instruction 77,184 was resumed for
 1,920 instructions. Both fixed-timeline variants matched all 12,695 captured
 fields of the reference at instruction 79,104. The gated variant measured
 111.64 seconds of running Chromium task time versus 148.00 seconds for the
-reference; total time including pause/readback was 129.64 versus 238.01 seconds.
+reference; total task time including pause/readback was 129.64 versus 238.01 seconds.
 Its sampled container peak was 7.26 GB. These are individual isolated-container
 measurements, including test observations, not a statistical throughput study.
 
