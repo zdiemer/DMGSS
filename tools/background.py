@@ -1,5 +1,7 @@
 """CSS-only committed-memory background view; no ROM execution or pixel traces."""
 
+from display_color import shade_rgb
+
 SCY, SCX = 0xFF42, 0xFF43
 WY, WX = 0xFF4A, 0xFF4B
 
@@ -98,16 +100,14 @@ def stylesheet():
         rules.append(f'@property --write-word-0-{pixel} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
         rules.append(f'@property --write-word-1-{pixel} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     declarations, layers, masks = [], [], []
-    colors = [(177,195,126),(139,175,98),(82,117,71),(49,69,44)]
     for y in range(8):
         stops, mask_stops, bridges = [], [], []
         for x in range(8):
             pixel, bit = y*8+x, 2**(7-x)
             color_id = f'(mod(round(down,var(--bg-row{y}) / {bit}),2) + 2 * mod(round(down,var(--bg-row{y}) / {256*bit}),2))'
             declarations.append(f'--write-word-1-{pixel}:calc({color_id});--write-word-0-{pixel}:mod(round(down,var(--m65351) / pow(4,var(--write-word-1-{pixel}))),4);--bg-shade{pixel}:var(--write-word-0-{pixel});')
-            channels = ['calc(' + ' + '.join(f'{colors[s][c]} * max(0,1 - abs(var(--bg-shade{pixel}) - {s}))' for s in range(4)) + ')' for c in range(3)]
             extent=f' {x*12.5:g}% {(x+1)*12.5:g}%'
-            stops.append(f'rgb({" ".join(channels)})'+extent)
+            stops.append(shade_rgb(f'var(--bg-shade{pixel})')+extent)
             mask_stops.append(f'rgb(0 0 0 / min(1,var(--write-word-1-{pixel})))'+extent)
             if y<7:
                 bridges.append(f'rgb(0 0 0 / min(1,var(--write-word-1-{pixel}),var(--write-word-1-{pixel+8})))'+extent)

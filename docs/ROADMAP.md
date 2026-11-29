@@ -233,3 +233,17 @@ certification or evidence of practical mobile gameplay.
 The [reader experiments](READER_EXPERIMENTS.md) record rejected attempts to
 reduce Automatic style work. Complete-state Chromium gains did not survive
 WebKit input and page-transition memory checks; the combined readers remain.
+
+## Smaller display color calculations
+
+Background and object gradients now share exact integer color selection with
+fewer arithmetic gates. The renderer stylesheet shrank by 55,200 bytes. Existing
+independent background/window/object pixel checks, fractional sizes, native
+GB/ZIP sprite upload/reset and offline background downloads pass in Chromium
+and Linux WebKit. The full Automatic forty-object retention case also passed
+under its existing 10 GiB cap (8.95 GiB peak, no OOM event).
+
+In a static forty-object scene, four measured loads per variant after warmup
+produced identical screenshots. Median Chromium task time fell from 1.821 to
+1.313 seconds. This is a renderer microbenchmark, not CPU/game throughput or a
+fix for live graphics, heavy page transitions, or practical mobile memory use.
