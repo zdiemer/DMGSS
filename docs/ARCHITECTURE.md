@@ -1066,7 +1066,7 @@ priority, fractional-row overlap and the paused-view boundary are unchanged.
 ## Event-bounded HALT waits
 
 Automatic and Streaming use a variable idle interval while the CPU is already
-sleeping with no enabled interrupt pending. The earliest timer falling edge,
+sleeping with no enabled interrupt pending. The earliest timer overflow,
 internal serial bit, LCD event, or APU
 DIV-bit-12 falling edge bounds that interval. A pending timer reload, DMA, newly
 sampled joypad change or unsampled STAT signal limits it to four T-cycles.
@@ -1077,8 +1077,13 @@ The interval ends on the first existing four-T-cycle sample of the event,
 including for unaligned diagnostic seeds. One peripheral lane processes that
 interval; the other five are inactive. Normal instructions, interrupt entry,
 and the initial HALT instruction still use their original four-cycle lanes.
-Timer overflow and reload therefore remain separate transitions; serial and APU
-process at most one edge. With any STAT source enabled, LCD events include
+Timer overflow and reload remain separate transitions. While halted, ordinary
+TIMA increments have no external event: the timer bound is `(256 - TIMA) *
+period - (divider % period)`. The first lane counts the falling edges up to
+that bound or an earlier peripheral event, sets the pending latch on overflow,
+and leaves the one-M-cycle reload/IRQ to the next step. Only that first lane
+needs the multi-edge overflow expression; the other five retain the ordinary
+CPU formula. Serial and APU still process at most one edge. With any STAT source enabled, LCD events include
 every mode/line boundary and LY153 dot 4, preserving the shared STAT latch.
 With all STAT sources disabled, the next LCD event is VBlank entry: intermediate
 mode changes have no side effects while the CPU sleeps in this timing model.

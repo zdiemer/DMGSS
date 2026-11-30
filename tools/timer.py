@@ -60,11 +60,10 @@ def circuit(choose, equals, halt_batching=False):
             f'timer-request{i}': f'calc(max(var(--timer-request{p}),var(--timer-go{i}) * var(--timer-r{p})))',
         })
     if halt_batching:
-        # Idle hops end at or before overflow, so at most one overflow occurs.
-        # Ordinary CPU lanes remain four cycles and retain their original timing.
-        for i in range(1,7):
-            p = i - 1
-            expr[f'timer-r{i}'] = f'calc((1 - var(--timer-go{i})) * var(--timer-r{p}) + (1 - var(--timer-r{p})) * max(0,min(1,var(--timer-t{p}) + var(--timer-edge{i}) - 255)))'
+        # Only lane 1 executes during an idle hop. It can count multiple edges,
+        # ending at or before overflow. Later lanes keep the ordinary formula:
+        # they either preserve this pending reload or advance one CPU M-cycle.
+        expr['timer-r1'] = 'calc((1 - var(--timer-go1)) * var(--timer-r0) + (1 - var(--timer-r0)) * max(0,min(1,var(--timer-t0) + var(--timer-edge1) - 255)))'
     for addr in (DIV,TIMA,TMA,TAC):
         expr[f'io-hit{addr}'] = f'calc(var(--enabled) * var(--writing) * (({equals("address",addr)}) + var(--word) * ({equals("address2",addr)})))'
         expr[f'io-data{addr}'] = f'calc(({equals("address",addr)}) * var(--write) + var(--word) * ({equals("address2",addr)}) * var(--write2))'

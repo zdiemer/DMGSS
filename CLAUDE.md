@@ -86,7 +86,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 - Automatic HALT may combine linear TIMA increments, ending at overflow or an
   earlier peripheral/input boundary. Keep overflow (TIMA=0) separate from the
   following M-cycle reload/IRQ; never skip awake CPU instructions or pending
-  reloads. Bounded/Manual timing retains the four-cycle lanes.
+  reloads. Only lane 1 can aggregate edges; preserve the ordinary overflow
+  expression in the other five lanes. Bounded/Manual timing stays unchanged.
 - Keep timer state and the clock-progress latch in the complete-bank handshake.
   Startup detection must recognize timer progress even with zero instructions.
   Manual controls remain usable while HALT is waiting for a timer.
