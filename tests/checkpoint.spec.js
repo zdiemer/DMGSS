@@ -60,8 +60,8 @@ test('checkpoint reuses two banks across nine batches and byte wrap', async ({pa
   await page.screenshot({path:info.outputPath(`checkpoint-${info.project.name}.png`),fullPage:true});
 });
 test('checkpoint preserves branches and flags until a later HALT', async ({page})=>{
-  // Two transfers include changing divider bits; assert progress after every save.
-  test.setTimeout(600000);
+  // Two full-memory transfers include changing divider bits. Use the suite's
+  // copying allowance and keep the progress/source checks after every save.
   await page.goto('/checkpoint/tests/long-loop/'); await page.locator('.power-switch').click();
   expect((await read(page,['ticks'])).ticks).toBe(128);
   await continueBatch(page); await continueBatch(page);
