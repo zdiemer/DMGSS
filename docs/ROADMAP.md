@@ -52,10 +52,10 @@
    tile addressing, SCX/SCY wrap, BGP and LCD/BG blanking. Available in every
    mode and as an optional converted-ROM display. Automatic/Streaming pause
    to inspect; continuous background updates need further memory optimization.
-   Still needed: scanline pixel capture, window line timing, sprites, variable mode-3 timing
+   Still needed: scanline pixel capture, window line timing, variable mode-3 timing
    and DMG startup/STAT quirks.
 5. Complete SM83 control/timing behavior, hardware interrupt sources, timers and DMA, verified against test ROMs.
-6. **Joypad foundation:** FF00 matrix selection, falling-edge interrupts and native toggle controls in continuation modes. Input is retained at batch boundaries; manual copying stays explicit. Sprites, further cartridge banking and game testing remain.
+6. **Joypad foundation:** FF00 matrix selection, falling-edge interrupts and native toggle controls in continuation modes. Input is retained at batch boundaries; manual copying stays explicit. Live graphics, further cartridge banking and game testing remain.
 
 Audible output and persistent saves require separate feasibility research. HTML file
 inputs cannot expose ROM bytes to CSS: local import needs a JS loader or an
@@ -106,7 +106,7 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; FEA0–FEFF uses the unblocked DMG unused-bus behavior. OAM DMA now retains timed transfers; remaining work includes general DMA bus conflicts and remaining I/O.
 - Reduce RAM propagation work by inheriting unchanged pages through CPU stages;
   retain full memory semantics and both browser decoders.
-- Window registers and a paused overlay are implemented; add sprites and a continuously useful display, then address CPU/display
+- Window and sprite composition are implemented in the paused memory view; add a continuously useful display, then address CPU/display
   throughput. The current paused memory view and slow full-bank copies are not
   a playable-game result.
 - Run independent hardware tests plus the selected game's boot, menus and input.
@@ -165,7 +165,7 @@ while the DMA bus is occupied.
 The CPU may use HRAM and FF46 during DMA. Other conflicts trap pending actual
 bus-arbitration behavior; this is not a complete DMA bus scheduler. CPU writes
 still take effect at the instruction boundary, including word transfers.
-LCD-mode VRAM/OAM restrictions, corruption and sprites remain unimplemented.
+LCD-mode VRAM/OAM restrictions, corruption and live scanline output remain unimplemented.
 Original component tests use the timing and mapping documented by Mooneye;
 passing them is not a whole Mooneye ROM or game compatibility claim.
 
@@ -199,3 +199,33 @@ and desktop checks. A continuation from the complete 60,672-instruction CSS
 checkpoint has crossed the 16-bit counter wrap without a fault; observation is
 still in progress. No title screen, gameplay or useful execution speed is
 established.
+
+
+## Object composition (0.38.1 candidate)
+
+The paused memory view combines background, window and up to 40 OAM entries.
+It supports 8×8/8×16 objects, unsigned tile selection, flips, both OBJ palettes,
+color-zero transparency, the first ten Y-eligible entries per row, X/OAM drawing
+priority and background priority after selecting the winning object pixel.
+
+The renderer uses CSS gradients and masks over retained memory. Python builds
+only generic selectors and original test inputs. An independent pixel oracle
+uses the [Pan Docs OAM rules](https://github.com/gbdev/pandocs/blob/master/src/OAM.md).
+This does not implement scanline capture, changing OAM during a scanline, live
+animation, mode-3 stalls or hardware-test-ROM completion. Game boot, gameplay,
+throughput and practical mobile memory still require verification.
+
+The renderer passed 43 independent raw-memory pixel cases, fractional sizing,
+and CPU-authored GB/ZIP uploads with JavaScript disabled. Chromium covered all
+four execution modes and desktop/mobile layouts; Linux WebKit covered Automatic,
+Compatible and Manual. Existing background/window pixel tests also passed.
+
+Memory remains a significant limitation. A full Automatic page with 40 objects
+and nonzero VRAM exhausted a 6 GiB WebKit container; the same seed without objects
+passed just below that limit. The object page passed alone under 10 GiB, but
+opening a subsequent test context in that browser exhausted even that budget.
+Capacity tests therefore use a separate browser worker. The complete supported
+WebKit sequence then passed with a 9.18 GiB container peak and no OOM event;
+this does not fix heavy page transitions in the application. The smaller
+upload/reset cases passed in 6 GiB. These are container measurements, not iOS
+certification or evidence of practical mobile gameplay.

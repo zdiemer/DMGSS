@@ -61,7 +61,7 @@ arithmetic, carry, bitwise logic and rotations without JavaScript.
 | [Mooneye](https://github.com/Gekkio/mooneye-test-suite) (MIT) | CPU and hardware behavior verified on real devices | DAA table is used above. The unmodified DAA ROM additionally needs hardware I/O, its result/printing harness and cartridge setup. Dense lookup now accepts full 32 KiB ROM-only images. Eleven reduced timer bodies are also used below. The complete ROM harness still needs the broader hardware/memory map. |
 | [Blargg CPU tests](https://github.com/retrio/gb-test-roms/tree/c240dd7d700e5c0b00a7bbba52b53e4ee67b5f15/cpu_instrs) | Broad instruction behavior and checksums | Not run or bundled. Inspected `01-special.gb` and `04-op r,imm.gb` declare MBC1; ROM-only MBC1 up to 2 MiB is now accepted. The former density blocker (1,815 and 2,640 exceptions respectively) is removed by paged lookup. The harness also needs additional CPU, memory and hardware behavior. No header patch or synthetic pass is applied. |
 | [GBMicrotest](https://github.com/aappleby/GBMicrotest/tree/463eb6bc0fe31d61781ef63060ad6d74090c0255) (MIT) | Small cycle-accuracy and hardware-quirk tests | Deferred: upstream explicitly assumes an already functional emulator. Current gaps include most I/O, interrupt bus timing, PPU and cycle-by-cycle peripheral timing; its headers also declare cartridge hardware we reject. |
-| [dmg-acid2](https://github.com/mattcurrie/dmg-acid2) | DMG graphics output | Future target after scanline output, window and sprites. The background memory view cannot establish a pass. |
+| [dmg-acid2](https://github.com/mattcurrie/dmg-acid2) | DMG graphics output | Future target requiring scanline-accurate output. The paused background/window/object memory view cannot establish a pass. |
 
 ## Next milestones
 
@@ -363,7 +363,8 @@ This is an **approximation**, not a full or cycle-accurate PPU: mode 3 does not
 vary, startup begins immediately, and the DMG STAT-write glitch, special
 mode-2 request at VBlank entry, model-specific LY/LYC comparison delays and
 sub-M-cycle races are not implemented. VRAM/OAM access restrictions, scanline pixel capture,
-scanline window behavior, sprites and DMA remain absent. No PPU test-ROM pass is claimed.
+and scanline window behavior remain absent. Later milestones add OAM DMA and
+paused sprite composition. No PPU test-ROM pass is claimed.
 
 Six generic M-cycle lanes sample the LCD alongside timers. Data reads see the
 final clocked boundary; writes retire atomically afterwards. LYC/STAT/LCDC
@@ -423,9 +424,9 @@ moves from newly supported 9000 to still-unmapped A000. Original fetch-boundary
 and IRQ-before-unmapped-fetch fixtures likewise move their boundary/PC to
 9FFF/A000; their instruction and interrupt semantics stay unchanged.
 
-The tile viewer still displays only 8000–800F. LCD mode-3 access restrictions,
-background/window rendering, OAM, sprites and DMA remain unimplemented. Resource
-requirements have grown. Individual WebKit probes passed with a 4 GiB container
+The tile viewer still displays only 8000–800F. Later milestones add a separate
+background/window/object inspector, OAM storage and DMA. LCD mode-3 access
+restrictions remain unimplemented. Resource requirements have grown. Individual WebKit probes passed with a 4 GiB container
 limit, but running Manual followed by the full-map Automatic test in one browser
 run exceeded that cap. The same sequence passed with a 6 GiB limit and a measured
 4.25 GiB peak (including the test runner/server), without OOM events. A sample
@@ -449,7 +450,8 @@ continuation, retained map/tile data, scrolling and native pause/resume.
 
 Automatic and Streaming render the background while paused because continuous
 LCD idle updates exceeded the 6 GiB WebKit browser cap. This is committed memory,
-not scanline output. The window overlay is described below; sprites and raster effects remain unsupported.
+not scanline output. Later sections describe window and sprite composition;
+raster effects remain unsupported.
 These component checks do not establish dmg-acid2 or game compatibility, and
 Linux WebKit coverage is not physical iOS certification.
 
@@ -547,3 +549,18 @@ Six original Mooneye source files and their hashes are pinned under
 `tests/vendor/mooneye/dma/`. They inform the hardware contracts; no complete
 Mooneye DMA ROM pass is claimed. OAM values alone do not prove sprite rendering,
 CPU DMA bus arbitration, LCD restrictions or playable games.
+
+
+## Paused object composition (0.38.1 candidate)
+
+The memory view composes up to 40 OAM objects with 8×8/8×16 tiles, flips,
+OBP0/OBP1, transparent color zero, the first ten Y-eligible entries per row,
+X/OAM priority and background priority after selecting the winning object.
+This is committed-memory rendering, not scanline capture or a dmg-acid2 pass.
+
+Independent raw-memory comparisons cover 43 configurations and fractional
+sizing in Chromium and Linux WebKit. CPU-authored GB/ZIP uploads cover all four
+Chromium modes and the three supported WebKit modes, including offline
+Compatible execution, reset and desktop/mobile layouts. Heavy-page memory
+failures remain documented in the [roadmap](ROADMAP.md#object-composition-0381-candidate);
+these tests do not establish iOS support or playable commercial games.

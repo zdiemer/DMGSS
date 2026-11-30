@@ -21,7 +21,7 @@ def install(out):
     for source in out.glob('*.css'):
         if source.name != 'background.css':
             names.update(re.findall(r'(--[a-zA-Z0-9_-]+)\s*:', source.read_text()))
-    keep = {f'--m{address}' for address in (0xFF40,SCY,SCX,0xFF47,WY,WX)}
+    keep = {f'--m{address}' for address in (0xFF40,SCY,SCX,0xFF47,0xFF48,0xFF49,WY,WX,*range(0xFE00,0xFEA0))}
     # CPU clock/copy variables must not invalidate every tile on each idle tick.
     boundary = '.bg-view{' + ''.join(f'{name}:initial;' for name in sorted(names)
         if name not in keep and not name.startswith('--vram')) + '}'
@@ -29,17 +29,19 @@ def install(out):
 
 
 def markup():
+    import objects
     def cells(rows, extra=''):
         return ''.join(f'<div class="bg-cell{extra}" style="--bg-x:{x};--bg-y:{y}">'
                        '<div class="bg-tile-address"><div class="bg-paint"></div></div></div>'
                        for y in range(rows) for x in range(21))
     # Background needs a spare row/column for fine scrolling. The window begins
     # at its own origin, independent of SCX/SCY; clip its leftmost seven pixels.
-    return ('<div class="bg-view" role="img" aria-label="160 by 144 background and window memory view">'
-            + cells(19) + '<div class="window-plane">' + cells(18, ' window-cell') + '</div></div>')
+    return ('<div class="bg-view" role="img" aria-label="160 by 144 background, window and object memory view">'
+            + cells(19) + '<div class="window-plane">' + cells(18, ' window-cell') + '</div>' + objects.markup() + '</div>')
 
 
 def stylesheet():
+    import objects
     rules = [f'@property --bg-{name} {{syntax:"<integer>";inherits:true;initial-value:0;}}' for name in ("sx","sy","map","unsigned","visible","lcd")]
     for name in ['map-index', 'page', 'slot', 'lane', 'word', 'id', 'tile']:
         rules.append(f'@property --bg-{name} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
@@ -94,21 +96,32 @@ def stylesheet():
     # without adding 64 global property registrations to manual input banks.
     for pixel in range(64):
         rules.append(f'@property --write-word-0-{pixel} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
-    declarations, layers = [], []
+        rules.append(f'@property --write-word-1-{pixel} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
+    declarations, layers, masks = [], [], []
     colors = [(177,195,126),(139,175,98),(82,117,71),(49,69,44)]
     for y in range(8):
-        stops = []
+        stops, mask_stops, bridges = [], [], []
         for x in range(8):
             pixel, bit = y*8+x, 2**(7-x)
             color_id = f'(mod(round(down,var(--bg-row{y}) / {bit}),2) + 2 * mod(round(down,var(--bg-row{y}) / {256*bit}),2))'
-            declarations.append(f'--write-word-0-{pixel}:mod(round(down,var(--m65351) / pow(4,{color_id})),4);--bg-shade{pixel}:var(--write-word-0-{pixel});')
+            declarations.append(f'--write-word-1-{pixel}:calc({color_id});--write-word-0-{pixel}:mod(round(down,var(--m65351) / pow(4,var(--write-word-1-{pixel}))),4);--bg-shade{pixel}:var(--write-word-0-{pixel});')
             channels = ['calc(' + ' + '.join(f'{colors[s][c]} * max(0,1 - abs(var(--bg-shade{pixel}) - {s}))' for s in range(4)) + ')' for c in range(3)]
-            stops.append(f'rgb({" ".join(channels)}) {x*12.5:g}% {(x+1)*12.5:g}%')
+            extent=f' {x*12.5:g}% {(x+1)*12.5:g}%'
+            stops.append(f'rgb({" ".join(channels)})'+extent)
+            mask_stops.append(f'rgb(0 0 0 / min(1,var(--write-word-1-{pixel})))'+extent)
+            if y<7:
+                bridges.append(f'rgb(0 0 0 / min(1,var(--write-word-1-{pixel}),var(--write-word-1-{pixel+8})))'+extent)
         layers.append(f'linear-gradient(to right,{",".join(stops)}) 0 calc({y*100/7:.8f}% + {y/7:.8f}px) / 100% calc(12.5% + 1px) no-repeat')
+        mask_position = '100% + 1px' if y==7 else f'{y*100/7:.8f}%'
+        mask_height = '12.5% + 1px' if y==7 else '12.5%'
+        masks.append(f'linear-gradient(to right,{",".join(mask_stops)}) 0 calc({mask_position}) / 100% calc({mask_height}) no-repeat')
+        if bridges:
+            masks.append(f'linear-gradient(to right,{",".join(bridges)}) 0 calc({(y+1)*12.5:g}% + {(y+1)/4-1:g}px) / 100% 2px no-repeat')
     # Each row extends beneath the next row by one pixel; later rows paint on
     # top. Compensate percentage positioning for that extra height so native
     # pixels remain exact while fractional rasterization cannot expose gaps.
     rules.append('.bg-paint {' + ''.join(declarations) + 'background:' + ','.join(reversed(layers)) + ';}')
+    rules.append('.obj-bg .bg-paint {mask:' + ','.join(reversed(masks)) + ';}')
     # Blanking is independent of BGP. This is not an LCD startup/frame latch.
     rules.append('''
 .bg-view {--bg-lcd:round(down,var(--m65344) / 128);--bg-visible:calc(var(--bg-lcd) * mod(var(--m65344),2));}
@@ -129,4 +142,5 @@ def stylesheet():
  }
 }
 """)
+    rules.append(objects.stylesheet())
     return '\n'.join(rules)

@@ -68,7 +68,7 @@ def build(rom=None, out=None, tile=False, bounded=False, stack=False, alu=False,
         html = html.replace('SYSTEM DIAGNOSTIC', 'INTERRUPTS / REQUEST + RETURN')
     if lcd:
         html = html.replace('SYSTEM DIAGNOSTIC', 'LCD / SCANLINE + WAKE')
-        html = html.replace('</aside>', '<p class="lcd-note">LCD lab waits for scanline 2, then wakes through a STAT interrupt. It needs multiple batches: <a href="/automatic/lcd/">use automatic mode</a> or save manual checkpoints. Compatible mode stops while waiting. This is fixed-duration LCD timing. Select Background to inspect committed VRAM; scanline pixel capture and sprites remain unimplemented; OAM DMA is supported with explicit bus-conflict limits.</p></aside>')
+        html = html.replace('</aside>', '<p class="lcd-note">LCD lab waits for scanline 2, then wakes through a STAT interrupt. It needs multiple batches: <a href="/automatic/lcd/">use automatic mode</a> or save manual checkpoints. Compatible mode stops while waiting. This is fixed-duration LCD timing. Select Background to inspect committed VRAM; background, window and sprites use a paused memory view, while scanline pixel capture remains unimplemented. OAM DMA has explicit bus-conflict limits.</p></aside>')
     if serial:
         html = html.replace('SYSTEM DIAGNOSTIC', 'SERIAL / SEND + RECEIVE')
         html = html.replace('<details class="serial-monitor">', '<details class="serial-monitor" open>')
@@ -232,7 +232,7 @@ def build_background(out, mode, initial=None, rom=None):
     document = document.replace('Counter cartridge repeatedly increments RAM C000. CPU check tests arithmetic, branches and RAM.', 'Background cartridge writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
     document = document.replace('Counter cartridge: repeatedly increments RAM C000, wrapping at 255. CPU check runs the original diagnostic.', 'Background cartridge: writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
     document = document.replace('Embedded diagnostic: loads, arithmetic, branches and RAM.', 'Background cartridge: writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
-    document = document.replace('</aside>', '<p class="background-note">Background memory view: 160×144 pixels from the selected tile map, tile data, SCX/SCY and BGP. The original ROM draws CSS, then scrolls across both map edges after the first 128 instructions. In Automatic and Streaming modes, pause to view it. This view uses committed memory; it does not capture scanlines. The window overlay uses WY/WX and LCDC; sprites, window line timing and mid-frame effects are not rendered.</p></aside>')
+    document = document.replace('</aside>', '<p class="background-note">Background memory view: 160×144 pixels from the selected tile map, tile data, SCX/SCY and BGP. The original ROM draws CSS, then scrolls across both map edges after the first 128 instructions. In Automatic and Streaming modes, pause to view it. This view uses committed memory; it does not capture scanlines. The window overlay uses WY/WX and LCDC, and OAM sprites use their palettes and DMG priorities. Window line timing and mid-frame effects are not rendered.</p></aside>')
     (out / 'index.html').write_text(document)
 
 
@@ -332,6 +332,8 @@ if __name__ == '__main__':
         build_checkpoint(ROM(joypad_fixtures.input_rom(),0), joypad_out/'checkpoint')
         import background_fixtures
         background_fixtures.build(ROOT / 'dist/tests/background')
+        import object_fixtures
+        object_fixtures.build(ROOT / 'dist/tests/objects',build_oam_mode)
         import video_fixtures
         video_fixtures.build(ROOT / 'dist/tests/video', build_automatic)
         import palette_fixtures
