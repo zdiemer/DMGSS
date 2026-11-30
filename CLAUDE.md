@@ -17,6 +17,15 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 
 ## Delivery
 
+- Automatic GitHub CI runs quick Python, syntax, hygiene and chart checks only.
+  It uses one shared runner slot; superseded commits cancel their old checks.
+  Preserve targeted real-browser validation for emulator changes. Quick green
+  checks alone are not evidence of browser or game compatibility.
+- Run the full Chromium/mobile/WebKit regression suite explicitly when preparing
+  a release candidate: `gh workflow run browser.yml --ref main -f revision=<sha>`.
+  One suite runs at a time, with at most two browser runners. Record the tested
+  SHA and results; do not recreate an automatic full matrix on every stacked PR.
+
 - Use a feature branch and PR for each cohesive milestone/fix. Run relevant
   checks, squash merge, delete the branch, then update the local main branch.
 - Test real state transitions with page JavaScript disabled: all modes in
