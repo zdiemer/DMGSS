@@ -1,5 +1,5 @@
 """Reusable native HTML bit banks for explicitly user-clocked CSS checkpoints."""
-from work_memory import pack_initial
+from work_memory import pack_initial, seed_property
 from cpu import machine, tile_css, choose_math
 from portable import storage as pipeline_storage
 
@@ -74,11 +74,11 @@ def generate(rom, initial=None):
         opening.append(f'<div class="checkpoint-reader checkpoint-reader-{g}">')
         for i,name in enumerate(group):
             a,b=bank_words[0][name],bank_words[1][name]
-            bindings.append(f'--source-local-{i}:calc({a});--next-{name}:var(--source-local-{i});')
+            bindings.append(f'--source-local-{i}:calc({a});--{seed_property(name)}:var(--source-local-{i});')
         rules.append(f'.checkpoint-reader-{g} {{'+''.join(bindings)+'}')
     opening.append('<div class="checkpoint-seed">')
-    # Readers seed next-state fields directly. A second inherited source alias
-    # for every word needlessly survives through the whole pipeline and UI.
+    # Readers seed physical RAM directly and register next-state fields. A second
+    # source alias per word needlessly survives through the pipeline and UI.
     # Fold the UI comparison in small stages. Reuse local helper names rather
     # than registering a distinct global property for every RAM bit or word.
     diff_groups = [names[i:i+256] for i in range(0,len(names),256)]

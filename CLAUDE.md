@@ -213,7 +213,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   selectors use the named checkpoint-bank ancestor for bank phase; chunk each
   table into at most 65,536 selectors per sheet. Preserve unique reader classes
   per group so browsers do not match the full bit table at every reader. Test
-  native saves and commits. Readers seed next-state fields directly; avoid an
+  native saves and commits. Readers seed canonical WRAM/VRAM directly and other next-state fields; avoid an
   extra inherited source alias per word. Bank phase stays local to its named
   container and the checkpoint UI.
 
@@ -265,3 +265,10 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   color zero will be transparent when rendering is implemented. OAM and OBJ
   palettes start at deterministic zero, not a claim about physical boot values.
   OAM DMA, mode-based bus restrictions, OAM corruption and sprites remain absent.
+- The bounded pipeline inherits unchanged WRAM/VRAM words. Execute computes
+  typed write results; the following read stage commits only the validated
+  written page(s), using the previous stage's inherited bus-page selectors.
+  Never reapply stale next-word aliases on read-only, paused or trapped steps.
+  Use work_memory.seed_property for fixed fixture/bank seeds. Keep both write
+  lanes independent and verify nonzero seeds, cross-page words, source-bank
+  immutability and post-HALT retention in both browser engines.

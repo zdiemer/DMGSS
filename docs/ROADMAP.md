@@ -103,6 +103,8 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   explicit approximations.
 - Joypad: native toggle controls, retained batch input, FF00 selection and falling-edge
   interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; next: DMA and remaining I/O.
+- Reduce RAM propagation work by inheriting unchanged pages through CPU stages;
+  retain full memory semantics and both browser decoders.
 - Add window/sprites and a continuously useful display, then address CPU/display
   throughput. The current paused memory view and slow full-bank copies are not
   a playable-game result.

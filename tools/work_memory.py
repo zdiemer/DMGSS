@@ -31,3 +31,8 @@ def views():
         rules.append(f'@property --m{address} {{syntax:"<integer>";inherits:true;initial-value:0;}}')
         values.append(f'--m{address}:mod(round(down,var(--{word_name(address)}) / {256**(address%2)}),256);')
     return '\n'.join(rules) + '\n.machine,.result {' + ''.join(values) + '}\n'
+
+
+def seed_property(name):
+    """RAM is inherited between writes; registers use next-state read latches."""
+    return name if name.startswith(("wram", "vram")) else f"next-{name}"

@@ -3,6 +3,7 @@
 These are contract tests of the documented fixed-duration model, not an upstream
 PPU-suite pass. One full-memory CPU step uses opcodes seeded in executable HRAM.
 """
+from work_memory import seed_property
 import json
 from pathlib import Path
 from cpu import machine
@@ -80,7 +81,7 @@ def build(out):
         css+='\n.case{--run:0} #power:checked ~ .cases .active{--run:1}\n'
         rows=[]
         for case in cases():
-            initial=''.join(f'--next-{key}:{value};' for key,value in case['initial'].items())
+            initial=''.join(f'--{seed_property(key)}:{value};' for key,value in case['initial'].items())
             active=' active' if case['run'] else ''
             rows.append(f'<section class="case{active}" style="{initial}"><div class="pipeline-read"><div class="pipeline-execute"><div class="pipeline-read result" id="{case["name"]}"></div></div></div></section>')
         (out/f'{decoder}.css').write_text(css)

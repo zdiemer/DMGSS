@@ -9,14 +9,14 @@ def storage(states, initialize=True):
     declarations, read, execute, defaults = [], [], [], []
     pages = {}
     for name, (initial, expression) in states.items():
-        read.append(f'--{name}:var(--next-{name});')
         if name.startswith(('wram','vram')):
             # Generic local write results materialize integers; RAM fields can
             # carry those plain tokens without thousands of global properties.
-            defaults.append(f'--next-{name}:{initial};')
+            defaults.append(f'--{name}:{initial};')
             address = int(name[4:])
             pages.setdefault(address // 256, []).append(name)
         else:
+            read.append(f'--{name}:var(--next-{name});')
             declarations.append(f'@property --next-{name} {{syntax:"<integer>";inherits:true;initial-value:{initial};}}')
             execute.append(f'--next-{name}:{expression};')
     # Materialize writes through 256 reusable typed slots, not one
@@ -36,6 +36,13 @@ def storage(states, initialize=True):
             word = ' and style(--word:1)' if lane else ''
             condition = f'style(--enabled:1) and style(--writing:1){word} and style(--ram-bus-{bus}-page:calc({page}))'
             write_css += f'\n@container {condition} {{.pipeline-read > .pipeline-execute {{' + ''.join(assignments) + '}}'
+        # Both lanes compute the same combined word result. Commit each page
+        # once even when both bytes target it, avoiding duplicate latch tables.
+        # Read-only/paused steps inherit all physical RAM unchanged.
+        changed = f'(style(--ram-bus-address-page:calc({page})) or (style(--word:1) and style(--ram-bus-address2-page:calc({page}))))'
+        condition = f'style(--enabled:1) and style(--writing:1) and {changed}'
+        commits = ''.join(f'--{name}:var(--next-{name});' for name in names)
+        write_css += f'\n@container {condition} {{.pipeline-execute > .pipeline-read {{' + commits + '}}'
     seed = '\nbody {' + ''.join(defaults) + '}' if initialize else ''
     return write_css + '\n'.join(declarations) + seed + '\n.pipeline-read {' + ''.join(read) + '}\n.pipeline-execute {' + ''.join(execute) + '}\n'
 
