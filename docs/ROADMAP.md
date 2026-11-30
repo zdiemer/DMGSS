@@ -116,7 +116,9 @@ Current cartridge-RAM validation uses full nonzero 8/32 KiB fixtures, including
 rewrites to zero and post-HALT retention. The 32 KiB Automatic fixture passes
 Chromium and Linux WebKit after splitting readiness expressions and shortening
 the CPU pipeline. WebKit peaked at 8.14 GiB under a 10 GiB container limit; the
-same case exceeds 6 GiB. These costs remain a practical compatibility problem.
+same case exceeds 6 GiB. The Chromium Manual sequence from 8 KiB to 32 KiB also
+exceeded a 6 GiB cap; it passed under 10 GiB with a 6.59 GiB peak. These costs
+remain a practical compatibility problem.
 
 The official freely distributed **Tobu Tobu Girl** cartridge has been accepted
 through normal ZIP upload with the optional DMG startup profile. A CSS-only
