@@ -19,6 +19,18 @@ class ROM:
     def paged(self):
         return self.compact and len(self.exceptions) > DIRECT_LIMIT
 
+    def physical(self, address, low='var(--mbc-bank)', high='var(--mbc-high)', mode='var(--mbc-mode)'):
+        """Encode ordinary MBC1 address wiring, never evaluate an instruction."""
+        if not self.mbc1:
+            return address
+        banks = len(self.data) // 16384
+        switched = f'min(1,round(down,({address}) / 16384))'
+        # The full low register's zero adjustment precedes physical masking.
+        # Only 1/2 MiB boards connect the secondary register to ROM lines.
+        upper = f'32 * ({high}) * (({switched}) + (1 - ({switched})) * ({mode}))' if banks > 32 else '0'
+        bank = f'mod(({switched}) * max(1,{low}) + ({upper}),{banks})'
+        return f'mod(({address}),16384) + ({bank}) * 16384'
+
     def paged_lookup(self, key, choose):
         """Pure byte encoding: 256-byte pages, with exact 16-bit packed pairs.
 
@@ -63,8 +75,7 @@ class ROM:
             # All five bus lanes translate independently using OLD controller
             # state. Zero adjustment precedes the physical address-line mask.
             physical = f'cart-{key}'
-            banks = len(self.data) // 16384
-            self.lookup_expr[physical] = f'calc(mod(var(--{key}),16384) + min(1,round(down,var(--{key}) / 16384)) * mod(max(1,var(--mbc-bank)),{banks}) * 16384)'
+            self.lookup_expr[physical] = f'calc({self.physical(f"var(--{key})")})'
             selected = self.paged_lookup(physical, choose) if self.paged else choose(physical, self.exceptions, self.fill)
             selected = choose(key, extra or {}, selected)
             return f'calc(255 + ({valid or self.contains(key)}) * (({selected}) - 255))'

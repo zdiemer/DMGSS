@@ -13,6 +13,8 @@ def counter_rom():
 
 def width(name):
     if name == 'mbc-bank': return 5
+    if name == 'mbc-high': return 2
+    if name == 'mbc-mode': return 1
     return 16 if name.startswith(('wram','vram')) else WIDTHS.get(name,8)
 
 

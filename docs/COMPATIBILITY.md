@@ -59,7 +59,7 @@ arithmetic, carry, bitwise logic and rotations without JavaScript.
 | Upstream suite | Intended use | Current status |
 | --- | --- | --- |
 | [Mooneye](https://github.com/Gekkio/mooneye-test-suite) (MIT) | CPU and hardware behavior verified on real devices | DAA table is used above. The unmodified DAA ROM additionally needs hardware I/O, its result/printing harness and cartridge setup. Dense lookup now accepts full 32 KiB ROM-only images. Eleven reduced timer bodies are also used below. The complete ROM harness still needs the broader hardware/memory map. |
-| [Blargg CPU tests](https://github.com/retrio/gb-test-roms/tree/c240dd7d700e5c0b00a7bbba52b53e4ee67b5f15/cpu_instrs) | Broad instruction behavior and checksums | Not run or bundled. Inspected `01-special.gb` and `04-op r,imm.gb` declare MBC1; ROM-only MBC1 up to 128 KiB is now accepted. The former density blocker (1,815 and 2,640 exceptions respectively) is removed by paged lookup. The harness also needs additional CPU, memory and hardware behavior. No header patch or synthetic pass is applied. |
+| [Blargg CPU tests](https://github.com/retrio/gb-test-roms/tree/c240dd7d700e5c0b00a7bbba52b53e4ee67b5f15/cpu_instrs) | Broad instruction behavior and checksums | Not run or bundled. Inspected `01-special.gb` and `04-op r,imm.gb` declare MBC1; ROM-only MBC1 up to 2 MiB is now accepted. The former density blocker (1,815 and 2,640 exceptions respectively) is removed by paged lookup. The harness also needs additional CPU, memory and hardware behavior. No header patch or synthetic pass is applied. |
 | [GBMicrotest](https://github.com/aappleby/GBMicrotest/tree/463eb6bc0fe31d61781ef63060ad6d74090c0255) (MIT) | Small cycle-accuracy and hardware-quirk tests | Deferred: upstream explicitly assumes an already functional emulator. Current gaps include most I/O, interrupt bus timing, PPU and cycle-by-cycle peripheral timing; its headers also declare cartridge hardware we reject. |
 | [dmg-acid2](https://github.com/mattcurrie/dmg-acid2) | DMG graphics output | Future target after scanline output, window and sprites. The background memory view cannot establish a pass. |
 
@@ -67,7 +67,7 @@ arithmetic, carry, bitwise logic and rotations without JavaScript.
 
 1. Additional interrupt sources;
    STOP behavior. STOP still traps explicitly.
-2. Larger MBC1 cartridges, cartridge RAM and other controllers. Do not silently patch
+2. Cartridge RAM, MBC1M wiring and other controllers. Do not silently patch
    headers or bypass the converter's bounds to make a suite appear accepted.
 3. Unmodified CPU test ROMs with their actual completion protocol, plus
    cycle-accurate interrupt entry, register-write races and HALT timing.
@@ -315,31 +315,29 @@ performance remain material constraints. Linux WebKit testing does not certify
 this expanded memory on real iOS devices.
 
 
-## MBC1 ROM banking (0.20.0)
+## MBC1 ROM banking (0.31.0)
 
-ROM-only MBC1 (type 01, no cartridge RAM) accepts exactly 32, 64 or 128 KiB
-with matching size headers. The low five-bit bank register starts at zero;
-reads map zero to one before applying the physical ROM address-line mask.
-All five fetch/data lanes translate independently; logical PC/SP are preserved.
-Control writes do not mutate ROM. RAM-enable, upper-bank and mode writes have
-no observable effect on this supported cartridge configuration. Larger wiring,
-MBC1M and cartridge RAM are not implemented; A000–BFFF still traps explicitly.
+ROM-only MBC1 (type 01, no cartridge RAM) accepts matching power-of-two sizes
+from 32 KiB through 2 MiB. The raw low bank, upper bank and mode registers are
+retained. Zero-to-one adjustment precedes physical masking. At 1/2 MiB, the
+upper register extends the switched window in either mode and the fixed window
+in mode 1. PC/SP stay logical; control writes never mutate ROM. Cartridge RAM
+and MBC1M wiring remain unsupported. The loader rejects the usual repeated-header
+signature of a 1 MiB multicart conservatively; this detection is not exhaustive.
 
-The semantics follow [Pan Docs MBC1](https://gbdev.io/pandocs/MBC1.html).
-Two unchanged pinned Mooneye bank tables provide 768 independent expected table entries and 1,024 checked
-observations (fixed window in both modes and switched window in both modes,
-for 64 and 128 KiB). Original byte programs exercise all 128 combined bank
-selections, compare actual CSS reads to those tables, and never embed expected
-results in the generated emulator. These are bank-map checks, not executions
-of the original ROM harness or new whole-ROM passes.
+[Pan Docs](https://gbdev.io/pandocs/MBC1.html) documents the wiring. Six unchanged
+pinned Mooneye bank tables provide 2,304 independent expected entries and 3,072
+checked observations: all 128 register combinations, both windows in both modes,
+for 64/128/256/512 KiB and 1/2 MiB. Original programs mirror their test code in
+physical banks so mode-1 remapping cannot replace the test itself. Separate
+programs use distinct bank instructions to verify remapped fetches. These are
+bank-map checks, not executions of the upstream ROM harness or whole-ROM passes.
 
-Original tests cover banked code/data, bank-zero masking, bank writes during
-switched execution, split fetch/data lanes, native reset, offline downloads,
-and bank retention through Automatic and Manual continuation. Word transfers
-retain atomic validation; controller conflicts use low-then-high order for
-LD [nn],SP and high-then-low order for stack writes. This determines the final
-bank register, without introducing individual bus cycles or full bus timing.
-Dense Streaming imports retain their existing explicit limit.
+Tests cover next-instruction remapping, split fixed/switched fetch/data lanes,
+upper/mode register masks, word ordering and range crossings, retention across
+continuation modes, reset, and a 2 MiB ZIP download that executes offline. Existing
+small-ROM and dense-128-KiB checks remain. Sparse Streaming imports retain their
+existing density restriction; no cartridge size establishes practical game speed.
 
 
 ## LCD timing foundation (0.21.0)

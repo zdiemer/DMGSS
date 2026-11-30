@@ -11,6 +11,8 @@ from portable import storage
 
 def modulus(name):
     if name == 'mbc-bank': return 32
+    if name == 'mbc-high': return 4
+    if name == 'mbc-mode': return 2
     if name == 'joypad-lines': return 16
     if name.startswith(('wram','vram')): return 65536
     if name == 'lcd-dot': return 512

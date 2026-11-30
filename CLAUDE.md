@@ -112,7 +112,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   intermediates registered and non-inheriting so expressions stay local and bounded; share identical pages.
   ROM helpers are combinational, never retained CPU state. Preserve fetch/data
   range validation and RAM/I/O overrides at page, word and 16-bit wrap boundaries.
-  The ROM ONLY 32 KiB, MBC1 32–128 KiB without cartridge RAM, and 4 KiB raw bounds remain. Dense imports require
+  The ROM ONLY 32 KiB, MBC1 32 KiB–2 MiB without cartridge RAM, and 4 KiB raw bounds remain. Dense imports require
   Compatible, Automatic or Manual mode; reject dense Streaming conversions
   with a clear error. Its former animation banks did not initialize reliably;
   the scroll-storage replacement retains this cap pending dense-streaming coverage.
@@ -176,12 +176,15 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   a time, using the native conditional decoder. Gate it on CSS if() and scroll
   timeline support; preserve the real-progress startup check and pause/reset.
 
-- MBC1 support is type 01 only at 32/64/128 KiB, with exact header/length and
-  no cartridge RAM. Retain the raw five-bit bank register (initial zero);
-  translate zero to one before masking the physical bank number. Translate
-  all fetch/data lanes independently; RAM/I/O overrides remain logical.
-  The other control writes are no-ops for this wiring. Larger carts, RAM,
-  MBC1M and other controllers are rejected; A000–BFFF still traps.
+- MBC1 type 01 supports matching power-of-two headers from 32 KiB to 2 MiB,
+  without cartridge RAM. Retain the raw five-bit bank, two-bit upper register,
+  and one-bit mode, initially zero. Adjust low bank zero to one before masking.
+  At 1/2 MiB, the upper register extends the switched window in both modes and
+  the fixed window in mode 1. Smaller ROMs ignore disconnected upper ROM lines.
+  Translate all fetch/data lanes independently; RAM/I/O overrides stay logical.
+  Reject apparent 1 MiB MBC1M repeated-header layouts rather than silently using
+  normal wiring. Detection is conservative, not exhaustive multicart recognition.
+  RAM-enable writes remain no-ops without cartridge RAM; A000–BFFF still traps.
 - Bank control writes commit only after complete access validation. For two
   lanes targeting the bank register, LD [nn],SP uses high-address data last;
   stack writes use low-address data last. This final-state ordering does not

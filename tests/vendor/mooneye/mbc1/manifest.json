@@ -2,6 +2,10 @@
   "commit": "31510e12eea6286d36eea060a6adde755e1067aa",
   "files": {
     "emulator-only/mbc1/rom_512kb.s": "b3b14011775578f7df64e06c169c598582111c8cf6ffa42adebee284613cfd80",
-    "emulator-only/mbc1/rom_1Mb.s": "5c5b5bf75a5206d7fb6f5ca5c377eed4e9420f50e74b09659f62df2c7c7285fc"
+    "emulator-only/mbc1/rom_1Mb.s": "5c5b5bf75a5206d7fb6f5ca5c377eed4e9420f50e74b09659f62df2c7c7285fc",
+    "emulator-only/mbc1/rom_2Mb.s": "331fa4306bb04635fb2c3aafcd5f6fa3ef1f170e817dd6fb42a017a7327841f6",
+    "emulator-only/mbc1/rom_4Mb.s": "e3f14da2b1ca3c84772f576fbdfb29981569e5dd67a5316b1520588cc9031f0c",
+    "emulator-only/mbc1/rom_8Mb.s": "c9d4e740bc6e799fd50fbebdecaa066a9d721257529e10edf542120a1966ba9a",
+    "emulator-only/mbc1/rom_16Mb.s": "c8381022e184471eadfe5bae6015aabb087224af0e7172a14d5cb98fcbf264b2"
   }
 }
