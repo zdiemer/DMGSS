@@ -75,13 +75,33 @@ def cases():
          'm65295':224, 'serial-phase':0, 'serial-bits':1, 'm65281':75, 'serial-tx':1})
     for select, phase, cycles in [(0,768,256),(1,0,16),(2,0,64),(3,0,256)]:
         add(f'timer-{select}', {'m65287':252+select, 'm65284':phase//256,
-            'div-low':phase%256, 'm65285':23}, cycles, {'m65285':24})
+            'div-low':phase%256, 'm65285':255}, cycles,
+            {'m65285':0, 'timer-reload':1, 'm65295':224})
     add('timer-overflow', {'m65287':253, 'm65285':255, 'm65286':42}, 16,
         {'m65285':0, 'timer-reload':1, 'm65295':224})
     add('timer-reload', {'timer-reload':1, 'm65286':42}, 4,
         {'m65285':42, 'timer-reload':0, 'm65295':228})
-    add('unaligned-timer', {'m65287':253, 'div-low':13}, 4,
-        {'div-low':17, 'm65285':1})
+    add('unaligned-timer', {'m65287':253, 'div-low':13, 'm65285':255}, 4,
+        {'div-low':17, 'm65285':0, 'timer-reload':1})
+    for select, cycles in [(1,48),(2,192)]:
+        add(f'timer-three-edges-{select}', {'m65287':252+select, 'm65285':253}, cycles,
+            {'m65285':0, 'timer-reload':1, 'm65295':224})
+    add('timer-multiple-unaligned', {'m65287':253, 'div-low':13, 'm65285':253}, 36,
+        {'div-low':49, 'm65285':0, 'timer-reload':1, 'm65295':224})
+    add('timer-eight-edge-cap', {'m65287':252, 'm65285':23}, 8192,
+        {'m65285':31, 'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
+    add('timer-full-overflow', {'m65287':253}, 4096,
+        {'m65285':0, 'm65284':16, 'div-low':0, 'timer-reload':1,
+         'm65295':224, 'clocked':1}, reference=False)
+    add('timer-serial-boundary', {'m65287':253, 'm65285':200,
+        'm65282':255, 'serial-phase':400}, 112,
+        {'m65285':207, 'm65281':1, 'serial-phase':0, 'serial-bits':1})
+    add('timer-apu-boundary', {'m65287':253, 'm65285':200,
+        'm65318':128, 'm65284':31, 'div-low':192}, 64,
+        {'m65285':204, 'apu-frame':1})
+    add('timer-divider-wrap-bulk', {'m65287':253, 'm65285':250,
+        'm65284':255, 'div-low':176}, 96,
+        {'m65285':0, 'm65284':0, 'div-low':16, 'timer-reload':1})
     add('serial-bit', {'m65282':255, 'm65281':165}, 512,
         {'m65281':75, 'serial-phase':0, 'serial-bits':1, 'serial-tx':1})
     add('serial-complete', {'m65282':255, 'm65281':255, 'serial-bits':7,
@@ -99,8 +119,8 @@ def cases():
         'm65284':30}, 512, {'apu-shadow':1500, 'm65318':128, 'apu-frame':3})
     add('divider-wrap', {'m65318':128, 'm65284':255, 'div-low':252}, 4,
         {'m65284':0, 'div-low':0, 'apu-frame':1})
-    add('timer-before-lcd', seed(dot=100, mode=3, m65287=253), 16,
-        {'lcd-dot':116, 'm65285':1})
+    add('lcd-before-timer-overflow', seed(dot=100, mode=3, control=8, m65287=253), 152,
+        {'lcd-dot':252, 'm65285':9, 'lcd-stat':1, 'm65295':226})
     add('simultaneous-requests', seed(line=143, dot=452, mode=0, control=16,
         **{'timer-reload':1, 'm65286':42, 'm65282':255, 'm65281':255,
            'serial-phase':508, 'serial-bits':7}), 4, {'m65295':239})
