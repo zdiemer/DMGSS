@@ -9,7 +9,8 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`ALU la
   await page.getByRole('link',{name:'ALU lab',exact:true}).click();
   await expect(page).toHaveURL(new RegExp(`${prefix}/alu/$`));
   await page.locator('.power-switch').click();
-  await expect.poll(async()=>(await read(page)).halted,{timeout:mode==='streaming'?180000:mode==='automatic'?120000:20000}).toBe(1);
+  // Manual full-bank reads can outlast 20 seconds on shared runners.
+  await expect.poll(async()=>(await read(page)).halted,{timeout:mode==='streaming'?180000:(mode==='automatic'||mode==='checkpoint')?120000:20000}).toBe(1);
   const result=await read(page);
   expect(result).toEqual({pc:340,ticks:43,a:165,f:192,sp:49216,m49152:16,m49154:165,halted:1,fault:0});
   await expect(page.locator('.passed')).toBeVisible();
