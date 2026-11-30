@@ -7,7 +7,7 @@ from work_memory import pack_initial, seed_property
 from joypad import lines
 from apu import WIDTHS as APU_WIDTHS
 from oam_dma import WIDTHS as DMA_WIDTHS
-from cpu import RAM, machine, tile_css
+from cpu import RAM, NATIVE_SUPPORT, machine, tile_css
 from portable import storage, READER_DEPTH_LIMIT
 
 
@@ -72,7 +72,7 @@ def generate(rom, initial=None, arithmetic=True):
     results = {unit: f'var(--{members[0]})' if len(members) == 1 else
                f'var(--{members[0]}) + 256 * var(--{members[1]})'
                for unit, members in units.items()}
-    targets = {unit: (f'(1 + mod(({results[unit]}) - {starts[unit]} + 65536,65536)) * '
+    targets = {unit: (f'(1 + mod(({results[unit]}) + {65536-starts[unit]},65536)) * '
                       f'min(1,abs(({results[unit]}) - {starts[unit]}) + var(--inactive-{unit}))'
                       if unit in persistent else
                       f'mod(({results[unit]}) - {starts[unit]} + {widths[unit]},{widths[unit]})')
@@ -107,7 +107,21 @@ def generate(rom, initial=None, arithmetic=True):
     rules.append('body[data-automatic] .power:checked ~ .clock {--run:1;}}}')
     for slot,limit in sorted(keyframes):
         rules.append(f'@keyframes read-{slot}-{limit} {{from{{--raw-{slot}:0;}}to{{--raw-{slot}:{limit};}}}}')
-    cells = []
+    # Resolve target expressions once against CPU output before clearing RAM
+    # aliases from storage descendants. Substitution happens on this parent;
+    # inherited expressions have only bounded literal arithmetic, never a
+    # reference back into the reset scope or retained machine state.
+    capture = ''.join(f'--target-{unit}:calc({target});' for unit,target in targets.items())
+    resets = ''.join(f'--{prefix}{unit}:initial;' for unit in sorted(persistent)
+                     for prefix in ('', 'next-', 'seed-', 'inactive-'))
+    # The scoped layout bounds Chromium's growing storage styles, but increases
+    # WebKit's memory use. Keep the original layout below the same capability
+    # gate as native reads; both paths retain identical scroll-bank semantics.
+    rules.append('.auto-output {container-name:memory-result;}'
+                 '.memory-targets,.memory-target-reset {display:contents;}')
+    rules.append(f'@supports {NATIVE_SUPPORT} {{.memory-targets {{' + capture + '}'
+                 '.memory-target-reset {' + resets + '}}')
+    cells = ['<div class="memory-targets"><div class="memory-target-reset">']
     for name in names:
         unit = name.split('-',1)[-1]
         limit = 1 if name == 'select' else widths[unit]-1
@@ -116,10 +130,15 @@ def generate(rom, initial=None, arithmetic=True):
             target = 'var(--select) + var(--enabled-copy) * var(--ready) * (1 - 2 * var(--select))'
             bank_class = ''
         else:
-            target = targets[unit]
+            target = f'var(--target-{unit},{targets[unit]})'
             bank_class = f' memory-bank-{name[1]}'
-        rules.append(f'.memory-{name} .memory-mark {{top:calc(({target}) * 1px);}}')
+        # Both banks use the same target. Emit its fallback expression once to
+        # keep dense-ROM documents within the existing conversion budgets.
+        if name == 'select' or name.startswith('b0-'):
+            marker = '.memory-select .memory-mark' if name == 'select' else f'.memory-b0-{unit} .memory-mark,.memory-b1-{unit} .memory-mark'
+            rules.append(f'{marker} {{top:calc(({target}) * 1px);}}')
         cells.append(f'<div class="scroll-memory memory-{name}{bank_class}" aria-hidden="true" tabindex="-1"><div class="memory-pad"><div class="memory-mark"></div></div></div>')
+    cells.append('</div></div>')
     # Marker movement must never resnap the source bank, including while paused
     # or after a committed HALT/fault. The inactive bank alone copies results.
     rules.append('@container style(--select:0) {body[data-automatic] .memory-bank-0 {scroll-snap-type:none}} @container style(--select:1) {body[data-automatic] .memory-bank-1 {scroll-snap-type:none}} @container style(--enabled-copy:0) {body[data-automatic] .scroll-memory {scroll-snap-type:none}}')
@@ -153,7 +172,12 @@ def generate(rom, initial=None, arithmetic=True):
                 seed.append(f'--{seed_property(name)}:var(--seed-{name});')
                 display.append(f'--{name}:var(--seed-{name});')
             if unit in persistent:
-                rules.append(f'@container style(--{unit}:{value}) and style(--seed-{unit}:{value}) and style(--inactive-{unit}:0) {{.memory-b0-{unit},.memory-b1-{unit}{{display:none}}}}')
+                # Unused cells have target zero. Avoid resolving thousands of
+                # identical RAM-dependent expressions while those cells remain
+                # hidden; query the CPU output before the capture/reset scope.
+                condition = f'style(--{unit}:{value}) and style(--seed-{unit}:{value}) and style(--inactive-{unit}:0)'
+                hidden = f'.memory-b0-{unit},.memory-b1-{unit}{{display:none}}'
+                rules.append(f'@container memory-result {condition} {{{hidden}@supports {NATIVE_SUPPORT} {{.memory-targets{{--target-{unit}:0}}}}}}')
         rules.append(f'.auto-reader-{i} {{' + ''.join(bindings) + '}')
     rules.append('body[data-automatic] .auto-seed {' + ''.join(seed) + '}')
     # Commit a halted/faulted RESULT before stopping. A halted SOURCE may still
