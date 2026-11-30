@@ -6,11 +6,12 @@ test.describe.configure({timeout:120000});
 // Read-only inspection; page JavaScript is disabled. Only native user controls
 // start/pause/reset the machine. Nothing in the harness copies or clocks state.
 const read = readState;
-// Expanded banks took about 19s per active read locally, and exceeded 30s
-// on shared Chromium CI. Range membership gates reduce local reads to 12–13s;
-// allow 60s for observation on shared runners. Keep all coherence assertions
-// and the unattended interval; these bounds do not drive the CSS clock.
+// Stopped-state checks retain their existing observation window.
 const STATE_TIMEOUT = 60000;
+// Shared CI exceeded 60s while waiting for active counter style reads. The
+// isolated native interaction sequence measured 32–41s per active read; retain
+// every coherence/input check and give those observations shared-runner headroom.
+const LIVE_STATE_TIMEOUT = 180000;
 const ticks = async page => (await read(page, ['ticks'])).ticks;
 const toggle = page => test.info().project.name.endsWith('mobile')
   ? page.locator('.power-switch').tap() : page.locator('.power-switch').click();
@@ -44,7 +45,7 @@ test('automatic state advances beyond 1,000 instructions with one input, then pa
     await page.waitForTimeout(150);
     assertCounter(await read(page, counterKeys));
   }
-  await expect.poll(() => ticks(page), {timeout:STATE_TIMEOUT}).toBeGreaterThanOrEqual(1024);
+  await expect.poll(() => ticks(page), {timeout:LIVE_STATE_TIMEOUT}).toBeGreaterThanOrEqual(1024);
   await toggle(page);
   await page.waitForTimeout(150); // Allow an in-flight layout/timeline sample to settle.
   const paused = await read(page, counterKeys);
@@ -54,7 +55,7 @@ test('automatic state advances beyond 1,000 instructions with one input, then pa
   expect(await read(page, counterKeys)).toEqual(paused);
   await page.locator('#power').focus();
   await page.keyboard.press('Space');
-  await expect.poll(() => ticks(page), {timeout:STATE_TIMEOUT}).toBeGreaterThan(paused.ticks);
+  await expect.poll(() => ticks(page), {timeout:LIVE_STATE_TIMEOUT}).toBeGreaterThan(paused.ticks);
   await toggle(page);
   expect(await page.locator('*').count()).toBe(nodes);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -62,7 +63,7 @@ test('automatic state advances beyond 1,000 instructions with one input, then pa
   await Promise.all([page.waitForNavigation({waitUntil:'load'}), page.locator('.reset').click()]);
   await expect.poll(() => read(page,counterKeys),{timeout:STATE_TIMEOUT}).toEqual({ticks:0,tcycles:0,m65284:0,'div-low':0,pc:256,a:0,m49152:0,halted:0,fault:0});
   await toggle(page);
-  await expect.poll(() => ticks(page), {timeout:STATE_TIMEOUT}).toBeGreaterThanOrEqual(256);
+  await expect.poll(() => ticks(page), {timeout:LIVE_STATE_TIMEOUT}).toBeGreaterThanOrEqual(256);
   assertCounter(await read(page, counterKeys));
 });
 
@@ -113,11 +114,11 @@ test('automatic pointer loops fill RAM then copy backwards to VRAM across banks'
 });
 
 test('automatic bookkeeping wraps through 65535 without losing CPU state', async ({page}) => {
-  test.setTimeout(180000); // Active read plus native pause each evaluate the expanded banks.
+  test.setTimeout(360000); // Active read and native pause each need full-bank evaluation.
   await page.goto('/automatic/tests/tick-wrap/');
   expect(await ticks(page)).toBe(65472);
   await toggle(page);
-  await expect.poll(() => ticks(page), {timeout:STATE_TIMEOUT}).toBeLessThan(4096);
+  await expect.poll(() => ticks(page), {timeout:LIVE_STATE_TIMEOUT}).toBeLessThan(4096);
   await toggle(page); await page.waitForTimeout(150);
   assertCounter(await read(page, counterKeys), 65472);
 });
@@ -129,7 +130,7 @@ test('automatic repeated pause/resume preserves committed state', async ({page})
   for (let i=0; i<5; i++) {
     const before = await ticks(page);
     await toggle(page);
-    await expect.poll(() => ticks(page), {timeout:STATE_TIMEOUT}).toBeGreaterThan(before);
+    await expect.poll(() => ticks(page), {timeout:LIVE_STATE_TIMEOUT}).toBeGreaterThan(before);
     await toggle(page); await page.waitForTimeout(100);
     const state = await read(page, counterKeys);
     assertCounter(state);

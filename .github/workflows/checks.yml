@@ -125,6 +125,14 @@ jobs:
           name: browser-fixtures-${{ github.run_id }}
           path: dist/
       - run: npx playwright test --reporter=list --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total_shards }} '${{ matrix.file_filter }}'
+      - name: Preserve browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failure-${{ matrix.project }}-${{ matrix.suite }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 3
   converter:
     runs-on: ubuntu-latest
     steps:
