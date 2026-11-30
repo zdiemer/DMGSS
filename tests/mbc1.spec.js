@@ -83,12 +83,15 @@ test('MBC1 rejected word write preserves bank and stack atomically',async({page}
 
 const fs=require('node:fs');
 for(const [size,file] of [[65536,'rom_512kb'],[131072,'rom_1Mb']])for(const mode of [0,1])
-test(`MBC1 ${size}-byte bank map matches upstream in mode ${mode}`,async({page})=>{
+// Keep all 128 bank-register values, but distribute the expensive full-page
+// uploads across independent tests. Each test still exercises eight reloads.
+for(const firstBank of [0,32,64,96])
+test(`MBC1 ${size}-byte bank map matches upstream in mode ${mode}, banks ${firstBank}–${firstBank+31}`,async({page})=>{
   test.setTimeout(600000);
   const source=fs.readFileSync(`${__dirname}/vendor/mooneye/mbc1/${file}.s`,'utf8');
   const expected=[...source.matchAll(/^\.db\s+([0-9 ]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/).map(Number));
   expect(expected).toHaveLength(384);
-  for(let start=0;start<128;start+=4){
+  for(let start=firstBank;start<firstBank+32;start+=4){
     const code=[0x3E,mode,0xEA,0,0x60];
     const values={halted:1,fault:0};
     for(let i=0;i<4;i++){
