@@ -338,6 +338,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Automatic retention fixture passed Linux WebKit at an 8.14 GiB container peak
   under a 10 GiB cap; fresh 6 GiB attempts failed. This is a resource measurement,
   not iOS certification or a promise that arbitrary games fit in that memory.
+  The Chromium Manual 8-to-32 KiB sequence also exceeded 6 GiB; it passed
+  under a 10 GiB cap with a 6.59 GiB peak. Preserve the page-transition coverage.
   The later 8/32 KiB sequence with APU/DMA and gated storage approached the
   10 GiB cap without an OOM kill; leave headroom for page transitions.
 
