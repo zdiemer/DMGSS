@@ -27,9 +27,14 @@ def cases():
     add('post-increment', [0x2A], {'h':255,'l':71,'m65351':90}, {'a':90,'h':255,'l':72})
     add('word-crosses-bgp-obp0', [0x08,0x47,255], {'sp':0x1234,'m65351':228},
         {'m65351':52,'m65352':18,'ticks':1,'fault':0})
-    for address in (0xFF46,0xFF4B):
-        add(f'word-trap-{address:04x}', [0x08,address&255,255], {'sp':0x1234,'m65351':228,'m65355':90},
-            {'m65351':228,'m65355':90,'sp':0x1234,'ticks':0,'tcycles':0,'fault':1})
+    # LD [FF46],SP writes the low byte to DMA and the high byte to BGP.
+    # DMA starts at retirement, so its startup delay has not copied OAM yet.
+    add('word-crosses-dma-bgp', [0x08,0x46,255],
+        {'sp':0x1234,'m65351':228,'m65024':167},
+        {'m65350':52,'m65351':18,'dma-pending':2,'dma-index':160,
+         'm65024':167,'sp':0x1234,'ticks':1,'tcycles':20,'fault':0})
+    add('word-trap-ff4b', [0x08,0x4B,255], {'sp':0x1234,'m65351':228,'m65355':90},
+        {'m65351':228,'m65355':90,'sp':0x1234,'ticks':0,'tcycles':0,'fault':1})
     add('paused-write', [0xE0,0x47], {'a':27,'m65351':228}, {'m65351':228,'ticks':0}, run=0)
     add('faulted-write', [0xE0,0x47], {'a':27,'m65351':228,'fault':1}, {'m65351':228,'ticks':0})
     add('fetch-register', [], {'pc':0xFF47}, {'pc':0xFF48,'ticks':1,'fault':0})
