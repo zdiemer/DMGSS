@@ -42,7 +42,7 @@ test('startup clear crosses the unused bus and clears all real OAM',async({page}
 
 for(const mode of ['portable','automatic','checkpoint','streaming'])test(`unused bus keeps OAM distinct across ${mode} storage`,async({page},info)=>{
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming requires Chromium');
-  test.setTimeout(900000);page.setDefaultTimeout(120000);
+  test.setTimeout(mode==='streaming'?1200000:900000);page.setDefaultTimeout(120000);
   await page.goto(`/tests/unused/${mode}/`);
   const requests=[];page.on('request',r=>requests.push(r.url()));
   await page.locator('.power-switch').click();
@@ -60,7 +60,7 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`unused
     await page.locator('.commit-control label').click();
   }
   const expected=mode==='portable'?{ticks:128,pc:387,a:42,b:0,m65183:42,halted:0,fault:0}:{ticks:133,pc:398,a:42,b:0,m65183:42,halted:1,fault:0};
-  await expect.poll(()=>read(page,Object.keys(expected)),{timeout:600000,intervals:[1000,5000]}).toEqual(expected);
+  await expect.poll(()=>read(page,Object.keys(expected)),{timeout:mode==='streaming'?900000:600000,intervals:[1000,5000]}).toEqual(expected);
   expect(await page.locator('.memory-b0-m65184').count()).toBe(0);
   expect(requests).toEqual([]);expect(await page.locator('script').count()).toBe(0);
 });

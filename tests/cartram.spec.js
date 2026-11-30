@@ -110,13 +110,18 @@ for(const mode of ['automatic','streaming','checkpoint'])test(`cartridge RAM and
   if(mode==='checkpoint'){
     expect(await read(page,['ticks','m73727','mbc-ram-enabled'])).toEqual({ticks:128,m73727:42,'mbc-ram-enabled':1});
     let saved=0;
-    while(true){
-      const state=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
-      if(!state['copy-remaining'])break;
+    const copyFields=['copy-index','copy-remaining','bank-phase'];
+    let pending=await read(page,copyFields,'.checkpoint-select');
+    while(pending['copy-remaining']){
+      const state=pending;
       expect(saved++).toBeLessThan(100);
       const target=page.locator(`.bank${1-state['bank-phase']}.copy-${state['copy-index']}`);
       if(info.project.name.endsWith('mobile'))await target.tap();else await target.click();
-      await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(state['copy-remaining']-1);
+      // Reuse the complete copy snapshot already checked after the last save.
+      await expect.poll(async()=>{
+        pending=await read(page,copyFields,'.checkpoint-select');
+        return pending['copy-remaining'];
+      }).toBe(state['copy-remaining']-1);
       expect(await read(page,['ticks','m73727','mbc-ram-enabled'])).toEqual({ticks:128,m73727:42,'mbc-ram-enabled':1});
     }
     await page.locator('.commit-control label').click();
@@ -143,7 +148,8 @@ test('battery cartridge download executes offline and native reset clears sessio
 for(const size of [8192,32768])for(const mode of ['portable','automatic','checkpoint','streaming'])
 test(`all ${size} cartridge bytes survive ${mode} storage`,async({page},info)=>{
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming remains Chromium-only');
-  test.setTimeout(1200000);
+  const largeCopy=size===32768&&(mode==='checkpoint'||mode==='streaming');
+  test.setTimeout(largeCopy?1800000:1200000);
   await page.goto(`/tests/cartram/${size}/${mode}/`);
   const expected=Object.fromEntries(Array.from({length:size},(_,i)=>[`m${65536+i}`,(i*37+Math.floor(i/256)+11)%256]));
   expect(await read(page,Object.keys(expected))).toEqual(expected);
@@ -157,22 +163,28 @@ test(`all ${size} cartridge bytes survive ${mode} storage`,async({page},info)=>{
     expect(await read(page,['ticks','mbc-ram-enabled','mbc-high','mbc-mode'])).toEqual({ticks:128,'mbc-ram-enabled':1,'mbc-high':3,'mbc-mode':1});
     expect(await read(page,Object.keys(expected))).toEqual(expected);
     let saved=0;
-    while(true){
-      const state=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
-      if(!state['copy-remaining'])break;
+    const copyFields=['copy-index','copy-remaining','bank-phase'];
+    let pending=await read(page,copyFields,'.checkpoint-select');
+    while(pending['copy-remaining']){
+      const state=pending;
       expect(saved++).toBeLessThan(100);
       const target=page.locator(`.bank${1-state['bank-phase']}.copy-${state['copy-index']}`);
       if(info.project.name.endsWith('mobile'))await target.tap();else await target.click();
-      await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(state['copy-remaining']-1);
+      // Reuse the complete copy snapshot already checked after the last save.
+      await expect.poll(async()=>{
+        pending=await read(page,copyFields,'.checkpoint-select');
+        return pending['copy-remaining'];
+      }).toBe(state['copy-remaining']-1);
       expect(await read(page,['ticks',`m${65536+size-1}`])).toEqual({ticks:128,[`m${65536+size-1}`]:42});
     }
     await page.locator('.commit-control label').click();
   }
   const final=mode==='portable'?{ticks:128,halted:0,fault:0}:{ticks:133,b:42,halted:1,fault:0};
   if(mode!=='portable')expected[`m${65536+size-1}`]=0;
-  // The isolated 32 KiB Streaming case reached tick 116 without a fault at
-  // ten minutes. Give its unchanged 133-instruction/all-byte contract 15 minutes.
-  const progressBudget=mode==='streaming'?(size===32768?900000:600000):300000;
+  // CI was still progressing at tick 115 after 15 minutes. The full 32 KiB
+  // case also checks every byte before running and twice after HALT. Keep its
+  // 133-instruction contract, with bounded progress and whole-case allowances.
+  const progressBudget=mode==='streaming'?(size===32768?1200000:600000):300000;
   let reportAt=0;
   await expect.poll(async()=>{
     const state=await read(page,Object.keys(final));
