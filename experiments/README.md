@@ -71,3 +71,29 @@ both engines after 24 generic stages, with 19 instructions retired and no fault.
 It peaked at 2.88 GiB. That short checkpoint comparison does not establish
 fresh-upload gameplay or a speed improvement. ROM bytes and snapshots are not
 committed. Source and fixture hashes, counts and results are in `results.json`.
+
+## Instruction-fetch extension
+
+Pass `--fetch` to the generator to replace all three packed RAM instruction
+fetches as well as both data lanes. Logical PC, HALT-bug suppression, echo
+canonicalization and cartridge-RAM banking are applied independently to every
+lane, using the previous stage's next-state latches. Retained RAM commits before
+the first fetch port. ROM and I/O byte providers remain unchanged.
+
+This adds eight original fixtures for odd-word immediates, DFFF/E000 echo wrap,
+FDFF/FE00 transitions, FFFF/0000 PC wrap, HALT-bug duplicate fetch, atomic fetch
+rejection, banked cartridge-RAM execution and disabled-RAM FF/RST behavior. The
+observer compares opcode/immediate values and all three packed fetch lanes as
+well as the earlier data-path assertions. It counts only compared stage fields.
+
+All 16 cases passed in both engines, with 689,384 complete-state
+field comparisons and 27,684 intermediate checks. Peak container memory
+was 7.35 GiB under a 12 GiB cap; OOM counters stayed zero. The licensed-game
+checkpoint again matched all 12,695 fields after 19 retired instructions, peaking
+at 4.51 GiB. This is still a bounded correctness experiment. Its deeper wrappers
+retain the 24-stage experimental limit and do not solve the production memory or
+128-stage depth problem.
+
+`fetch-results.json` pins this extension's sources and results. The earlier
+`results.json` remains the historical data-only record; all 16 data-only HTML
+outputs remain byte-identical after the extension.

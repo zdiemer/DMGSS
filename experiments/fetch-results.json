@@ -1,0 +1,376 @@
+{
+  "validated_at": "2026-11-30T07:02:51.085997+00:00",
+  "base_commit": "dbee5ed84c938ce5566cdd1be0363a23703ac4e0",
+  "scope": "Research only, all production source unchanged. Mobiletouch390x844. Fresh browser per fixture, reference and experiment sequentially inside one browser. Not real-device iOS or production page-transition acceptance.",
+  "source_hashes": {
+    "experiments/anchor_memory.py": "54054cc662a4a5e70b83d67b56d5d5f82e21e2ff577bdb265467b03720b5eb13",
+    "experiments/anchor_memory_probe.cjs": "1e35ce72fb94fe31b1eb74e6ba5573be09a0524f5ba0cabb1381cf586355f5bd"
+  },
+  "matrix": {
+    "passed": true,
+    "cases": 32,
+    "state_checks": 689384,
+    "stage_checks": 27684,
+    "peak_bytes": 7894728704,
+    "oom": 0,
+    "manifest_sha256": "6cf8809c5e75202e433446c6128e226e0dc6ac56958d71e4eb26a8173ce3cf74",
+    "fixture_hashes": {
+      "forwarding-reference.html": "688fa8516a592979552cfeead541cb2c382b536b7d24815ffc7c712e5a00c09d",
+      "forwarding-anchor.html": "30ba4028bc5bec5e966755df624a4bf06f3182e2aedd639d89b0c34cf3319b0b",
+      "word-page-reference.html": "b26e6980987ccf0709f4295aeaeb6b0d2e58b1d9d3c0e1a89c69ca9c9acd3f43",
+      "word-page-anchor.html": "c5f50181e3672c59f4f18b042ba75c166422ec2e69bcea4c0efdb1f5d49abbbf",
+      "echo-wrap-reference.html": "69514cfa28c23a239dbfef7eaa1266f5196e01c6ab284bbdd645dc5e89777f5c",
+      "echo-wrap-anchor.html": "e2a1ce6ff1af5847b92239ee55f02295b170ae91dba09b4ce1a3c4b889d85c96",
+      "vram-cb-reference.html": "ed03cb22766634129a7f8487b4e0705c2e67615e422d6c2160fdab67ffdf1e40",
+      "vram-cb-anchor.html": "b4eb584139d3ade9ae5eb82eae162fc7058d82468d8c54105279b3bea7d9cbfe",
+      "atomic-trap-reference.html": "4a87f04af6dde2da02eedb75e4dcc42475bb8d0f8c185d1a39ca520ef530f5ca",
+      "atomic-trap-anchor.html": "b07b602c7142e900137fdad4b06eef85df22b1f0ddf8224d10c2c39f44a39bca",
+      "ram-fetch-reference.html": "96ae3f97d258df6d4db0a536dea41614a76ff213cc109f902e49aa89d2dd2677",
+      "ram-fetch-anchor.html": "e6bcee42a95bd607dee936b3a56c49ac6b80e62241c02a19a56c4425188852cc",
+      "cart-bank-reference.html": "6bcbf92d5ec52aaeef0c2d32f8f5a1a11b9fd8eece753f255e468a09bdcd96a4",
+      "cart-bank-anchor.html": "197d6ccd243bf6bc52791e53f23c079ee1681e0fa3adba3633b99702e28f6d39",
+      "dma-retained-reference.html": "e571b6e375e74822af237d2fcda97f135de87c026147293b29a2501a4e4a47fe",
+      "dma-retained-anchor.html": "0d5e1bb67daed8195bcd4862b880ab13ad95fd74b99bb37961dd4cba9989a4c8",
+      "fetch-odd-word-reference.html": "b107f7c4cda6605b90444f4791151e27542c1d1a94628197c2d3bad87d040f23",
+      "fetch-odd-word-anchor.html": "933fe9fc0c592cd362553761e986a83f0fb7b92d1eadfa99c91bc8771bc51d0e",
+      "fetch-echo-wrap-reference.html": "64134e74a3e2cbf3464b7b7d5d5fd68067fe7ff7e153ca98932bf44274dfc6e7",
+      "fetch-echo-wrap-anchor.html": "2bef721901fb1d40f4c19608b9a178d4ce4b58a9728080f96131e29880937835",
+      "fetch-echo-oam-reference.html": "aed331ba93e8f06fe9eb4ad53502abfa20c7fb01f04be7d9c755bb63b5be5766",
+      "fetch-echo-oam-anchor.html": "9f3c18a50555a66011e6b340825c9b5222635a05ee8d7c6bca9df661d225adf8",
+      "fetch-pc-wrap-reference.html": "31636a395716f88e58e9b27d71632c172ade42963e46fd64586902b3e17128e5",
+      "fetch-pc-wrap-anchor.html": "00eb3a3e1d9b633be352b4aa3da2f16dd05e3237f75c5a2b1c9d952bcf4fb5f9",
+      "fetch-halt-bug-reference.html": "5a4a541d861d57d898a5fd88ee8aeb105c2ba7545bfa6a8e75c12f4efa574f7a",
+      "fetch-halt-bug-anchor.html": "90920a61d4a042024e98e9f5b5affc713ee1801adbf1f209029352ff48234f36",
+      "fetch-atomic-trap-reference.html": "8f0966a2a71d0c99d3bbdbe048881f88ee657cb1569cfba61f9b0b42c2fa951b",
+      "fetch-atomic-trap-anchor.html": "ccf6686a3fe92a4f0a64943198a7da8f1c6e9417a9404c26b4187c2f1feb22d1",
+      "fetch-cart-bank-reference.html": "ca0b2f149a70f50d92bc010bda90f7e03b1fbdcbaf229a6765a14f932391f729",
+      "fetch-cart-bank-anchor.html": "189f98477660e65f605e847724ab40e378a6cd1d94c4973744c37314e90fe50f",
+      "fetch-cart-disabled-reference.html": "39f533cd19cd4d70813d97841e18e86d7976e373f30f03e1bbd25b49ad7846ba",
+      "fetch-cart-disabled-anchor.html": "18bf0189c83a36f1aeaff7ce04cf1ef492f9e4f57718e7812f074e5c36f8100c",
+      "probe.cjs": "1e35ce72fb94fe31b1eb74e6ba5573be09a0524f5ba0cabb1381cf586355f5bd"
+    },
+    "scope": "CPU fetch and data reads through anchors, full original RAM aliases and DMA retained; not Automatic/gameplay acceptance",
+    "results": [
+      {
+        "engine": "chromium",
+        "case": "forwarding",
+        "stateChecks": 25785,
+        "stageChecks": 1266,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "word-page",
+        "stateChecks": 25785,
+        "stageChecks": 1248,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "echo-wrap",
+        "stateChecks": 25785,
+        "stageChecks": 1254,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "vram-cb",
+        "stateChecks": 25785,
+        "stageChecks": 1236,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "atomic-trap",
+        "stateChecks": 25785,
+        "stageChecks": 1293,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "ram-fetch",
+        "stateChecks": 25785,
+        "stageChecks": 1431,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "cart-bank",
+        "stateChecks": 74949,
+        "stageChecks": 1302,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "dma-retained",
+        "stateChecks": 25785,
+        "stageChecks": 1230,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "fetch-odd-word",
+        "stateChecks": 8595,
+        "stageChecks": 480,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "fetch-echo-wrap",
+        "stateChecks": 8595,
+        "stageChecks": 480,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "fetch-echo-oam",
+        "stateChecks": 8595,
+        "stageChecks": 409,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "fetch-pc-wrap",
+        "stateChecks": 8595,
+        "stageChecks": 408,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "fetch-halt-bug",
+        "stateChecks": 8595,
+        "stageChecks": 480,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "fetch-atomic-trap",
+        "stateChecks": 8595,
+        "stageChecks": 432,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "fetch-cart-bank",
+        "stateChecks": 24983,
+        "stageChecks": 480,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "fetch-cart-disabled",
+        "stateChecks": 12695,
+        "stageChecks": 413,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "forwarding",
+        "stateChecks": 25785,
+        "stageChecks": 1266,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "word-page",
+        "stateChecks": 25785,
+        "stageChecks": 1248,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "echo-wrap",
+        "stateChecks": 25785,
+        "stageChecks": 1254,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "vram-cb",
+        "stateChecks": 25785,
+        "stageChecks": 1236,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "atomic-trap",
+        "stateChecks": 25785,
+        "stageChecks": 1293,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "ram-fetch",
+        "stateChecks": 25785,
+        "stageChecks": 1431,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "cart-bank",
+        "stateChecks": 74949,
+        "stageChecks": 1302,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "dma-retained",
+        "stateChecks": 25785,
+        "stageChecks": 1230,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "fetch-odd-word",
+        "stateChecks": 8595,
+        "stageChecks": 480,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "fetch-echo-wrap",
+        "stateChecks": 8595,
+        "stageChecks": 480,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "fetch-echo-oam",
+        "stateChecks": 8595,
+        "stageChecks": 409,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "fetch-pc-wrap",
+        "stateChecks": 8595,
+        "stageChecks": 408,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "fetch-halt-bug",
+        "stateChecks": 8595,
+        "stageChecks": 480,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "fetch-atomic-trap",
+        "stateChecks": 8595,
+        "stageChecks": 432,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "fetch-cart-bank",
+        "stateChecks": 24983,
+        "stageChecks": 480,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "fetch-cart-disabled",
+        "stateChecks": 12695,
+        "stageChecks": 413,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      }
+    ]
+  },
+  "final_source_equivalence": {
+    "all_generated_html_identical": true,
+    "compared_files": {
+      "anchor-cpu-data-v3": 16,
+      "anchor-cpu-fetch": 32
+    },
+    "final_generator_sha256": "54054cc662a4a5e70b83d67b56d5d5f82e21e2ff577bdb265467b03720b5eb13",
+    "observer_sha256": "1e35ce72fb94fe31b1eb74e6ba5573be09a0524f5ba0cabb1381cf586355f5bd",
+    "metadata_changes": "Final generator updates module description/manifest scope and removes unused import; generated CSS/HTML is unchanged."
+  },
+  "licensed_checkpoint": {
+    "passed": true,
+    "results": [
+      {
+        "engine": "chromium",
+        "retired": 19,
+        "pc": 13509,
+        "ticks": 28543
+      },
+      {
+        "engine": "webkit",
+        "retired": 19,
+        "pc": 13509,
+        "ticks": 28543
+      }
+    ],
+    "fields_each": 12695,
+    "peak_bytes": 4844920832,
+    "oom": 0,
+    "manifest_sha256": "c4ad245de313d8e69098eed8e5c7fa82d3a27f8b6530cc01b7dba69b299ef258",
+    "scope": "Bounded CSS fetch-and-data-bus comparison from accepted licensed-game checkpoint; not fresh boot, performance or gameplay evidence. Canonical checkpoint is unchanged."
+  }
+}
