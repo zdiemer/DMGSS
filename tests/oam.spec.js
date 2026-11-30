@@ -46,8 +46,8 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`all 16
   const memory=Object.fromEntries(Array.from({length:160},(_,i)=>['m'+(0xFE00+i),(i*37+11)&255]));
   Object.assign(memory,{m65024:1,m65183:2,m65352:18,m65353:52});
   expect(await read(page,Object.keys(memory))).toEqual(memory);
-  if(mode==='automatic'||mode==='streaming')expect(await page.locator('.scroll-memory').count()).toBe(16897);
-  if(mode==='checkpoint')expect(await page.locator('input').count()).toBe(268442);
+  if(mode==='automatic'||mode==='streaming')expect(await page.locator('.scroll-memory').count()).toBe(16905);
+  if(mode==='checkpoint')expect(await page.locator('input').count()).toBe(268494);
   expect(await page.locator('script').count()).toBe(0);
 });
 test('OAM upload executes offline and native reset clears object state',async({page},info)=>{

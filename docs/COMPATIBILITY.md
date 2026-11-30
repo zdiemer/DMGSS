@@ -310,7 +310,7 @@ unmapped-memory fixtures move to FE00 or the FDFF/FE00 boundary.
 
 Full-map documents are much larger. Worst-case converter budgets are 16 MiB for
 Compatible, 32 MiB for Automatic, and 144 MiB for Manual. Automatic storage has
-16,897 cells; Manual has 134,216 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
+16,905 cells; Manual has 134,242 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
 performance remain material constraints. Linux WebKit testing does not certify
 this expanded memory on real iOS devices.
 
@@ -532,3 +532,18 @@ Original tests cover both CPU decoders, frozen writes, two-byte boundaries and
 native continuation. Pixel comparisons independently decode VRAM at 39 window
 positions/map/tile/blanking configurations, including clipped left edges and
 off-screen coordinates. Existing background opacity checks remain in place.
+
+## OAM DMA candidate
+
+Original browser cases cover start/restart delays, partial and final writes,
+OAM blocked reads/discarded writes, RMW completion boundaries, pause/fault freezes,
+HALT clocks, FF46 retention, explicit unsupported bus-conflict traps, ROM/RAM
+mapping and exact four-byte combinational source slots. The full 160-byte pattern
+is checked across continuation banks; separate tests exercise native GB/ZIP
+upload and reset and HALT-only continuation. Test output, not this list, records
+which browser runs have completed.
+
+Six original Mooneye source files and their hashes are pinned under
+`tests/vendor/mooneye/dma/`. They inform the hardware contracts; no complete
+Mooneye DMA ROM pass is claimed. OAM values alone do not prove sprite rendering,
+CPU DMA bus arbitration, LCD restrictions or playable games.

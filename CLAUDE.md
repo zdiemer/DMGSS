@@ -132,7 +132,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
   preserve upstream expectations and separate full-map retention tests.
-- Automatic mode has 16,897 scroll cells and grouped, non-inheriting raw timeline
+- Automatic mode has 16,905 scroll cells and grouped, non-inheriting raw timeline
   readers. Disable snapping on the source bank and whenever copying is disabled.
   WRAM/VRAM offset zero means never activated; 1..65,536 encode the word relative
   to its initial value. Once either bank activates a word, never hide its cells
@@ -143,7 +143,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   separate; peripheral fields are never paired.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
-  immutability during every bit save, and the 134,216-bit complete-bank check.
+  immutability during every bit save, and the 134,242-bit complete-bank check.
   Avoid inheriting unevaluated bit sums or thousands of raw animation values.
 - Browser memory is a release constraint: run full-map probes in an isolated
   browser process/container with a hard memory limit, not beside the workspace
@@ -318,6 +318,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Automatic retention fixture passed Linux WebKit at an 8.14 GiB container peak
   under a 10 GiB cap; fresh 6 GiB attempts failed. This is a resource measurement,
   not iOS certification or a promise that arbitrary games fit in that memory.
+  The Chromium Manual 8-to-32 KiB sequence also exceeded 6 GiB; it passed
+  under a 10 GiB cap with a 6.59 GiB peak. Preserve the page-transition coverage.
 
 - FEA0–FEFF is an unused DMG bus aperture, not RAM. Reads and instruction
   fetch return zero; writes retire without storage or aliasing. Include the
@@ -351,3 +353,21 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   unimplemented. Trap active wave-RAM data/fetch operations atomically instead
   of fabricating hardware behavior. Boot profile latches match the final chime;
   sequencer phase zero and zero wave RAM are explicit approximations.
+
+- OAM DMA retains FF46, source page, index 0–160 and pending delay 0–2. The
+  M-cycle after a write continues any old transfer; the following cycle starts
+  the new 160-byte copy. Preserve partial/restarted copies across every bank,
+  HALT idle clocks and pause/fault freezes. FF46 writes still occur at the
+  existing instruction boundary; do not claim full CPU bus scheduling.
+- DMA sources use current mapper wiring, including DMG E0–FF -> C0–DF aliases
+  and disabled/absent cartridge RAM returning FF. Keep ROM and RAM physical
+  selector spaces separate. Four-byte source slots use registered, non-inheriting
+  `syntax:"*"` expressions over two RAM words or literal ROM bytes. Extract each
+  byte directly: typed `<number>` and calculated `<integer>` intermediates can
+  round low digits in Chromium. Keep these expressions bounded and local; they
+  never become retained storage.
+- During DMA, HRAM and FF46 remain usable. OAM reads FF and discards writes
+  while occupied, using the correct read/write lane offsets; other bus conflicts
+  explicitly trap pending arbitration support. LCD-mode restrictions, OAM
+  corruption and sprites are still absent. Never claim whole upstream ROM
+  passes from original component/retention tests.

@@ -68,7 +68,7 @@ def build(rom=None, out=None, tile=False, bounded=False, stack=False, alu=False,
         html = html.replace('SYSTEM DIAGNOSTIC', 'INTERRUPTS / REQUEST + RETURN')
     if lcd:
         html = html.replace('SYSTEM DIAGNOSTIC', 'LCD / SCANLINE + WAKE')
-        html = html.replace('</aside>', '<p class="lcd-note">LCD lab waits for scanline 2, then wakes through a STAT interrupt. It needs multiple batches: <a href="/automatic/lcd/">use automatic mode</a> or save manual checkpoints. Compatible mode stops while waiting. This is fixed-duration LCD timing. Select Background to inspect committed VRAM; scanline pixel capture, sprites and DMA remain unimplemented.</p></aside>')
+        html = html.replace('</aside>', '<p class="lcd-note">LCD lab waits for scanline 2, then wakes through a STAT interrupt. It needs multiple batches: <a href="/automatic/lcd/">use automatic mode</a> or save manual checkpoints. Compatible mode stops while waiting. This is fixed-duration LCD timing. Select Background to inspect committed VRAM; scanline pixel capture and sprites remain unimplemented; OAM DMA is supported with explicit bus-conflict limits.</p></aside>')
     if serial:
         html = html.replace('SYSTEM DIAGNOSTIC', 'SERIAL / SEND + RECEIVE')
         html = html.replace('<details class="serial-monitor">', '<details class="serial-monitor" open>')
@@ -313,6 +313,10 @@ if __name__ == '__main__':
         cartram_fixtures.build(ROOT / 'dist/tests/cartram',build_oam_mode)
         import unused_fixtures
         unused_fixtures.build(ROOT / 'dist/tests/unused',build_oam_mode)
+        import dma_fixtures
+        dma_fixtures.build(ROOT / 'dist/tests/dma')
+        dma_fixtures.build_mapped(ROOT / 'dist/tests/dma')
+        dma_fixtures.build_retention(ROOT / 'dist/tests/dma',build_oam_mode)
         import apu_fixtures
         apu_fixtures.build(ROOT / 'dist/tests/apu',build_oam_mode)
         apu_fixtures.build_wide(ROOT / 'dist/tests/apu',build_oam_mode)

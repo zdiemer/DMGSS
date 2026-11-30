@@ -76,9 +76,10 @@ test('MBC1 fetch and word read cross the fixed/switched bank boundary',async({pa
   await upload(page,rom);await run(page,{ticks:8,pc:16386,a:42,d:42,e:62,sp:16385,halted:1,fault:0});
 });
 test('MBC1 rejected word write preserves bank and stack atomically',async({page})=>{
-  // FEFF is invalid, so neither lane of the attempted stack write commits.
-  const rom=cartridge(65536,[0x3E,2,0xEA,0,0x20,0x31,1,0xFF,0xC5]);
-  await upload(page,rom);await run(page,{ticks:4,pc:344,sp:65281,'mbc-bank':2,fault:1});
+  // FF08 remains unsupported. Reject both PUSH lanes, including the otherwise
+  // writable TAC at FF07; FEFF is now a valid unused-bus access.
+  const rom=cartridge(65536,[0x3E,2,0xEA,0,0x20,0x01,0x34,0x12,0x31,9,0xFF,0xC5]);
+  await upload(page,rom);await run(page,{ticks:5,pc:347,sp:65289,b:18,c:52,m65287:248,'mbc-bank':2,fault:1});
 });
 
 const fs=require('node:fs');

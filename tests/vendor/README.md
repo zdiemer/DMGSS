@@ -83,3 +83,10 @@ upstream harness is executed. Regenerate with:
 ```sh
 python3 tools/import_mbc1.py --mooneye /path/to/pinned/mooneye-test-suite
 ```
+
+`mooneye/dma/` preserves six hardware-tested source references at the same pinned
+commit, including their MIT notices and original hashes. They specify DMA start,
+restart, duration, FF46 readback and DMG source mapping. The original DMGSS DMA
+fixtures exercise those contracts and continuation storage; these sources are
+not compiled or reported as complete passing ROMs. General DMA bus conflicts
+remain outside the implementation.
