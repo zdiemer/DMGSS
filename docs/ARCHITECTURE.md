@@ -1054,3 +1054,11 @@ blocked-read/discarded-write behavior are supported explicitly.
 
 Four retained fields add 26 bits: base storage is 8,595 fields, 16,905 scroll
 cells, or 134,242 bits per manual bank (268,494 native inputs with controls).
+
+## Display color arithmetic (0.39)
+
+Background and object gradients share `display_color.shade_rgb`. BGP/OBP still
+decode each pixel to an integer shade in 0–3. RGB channels use the change in
+slope between the four fixed display colors instead of four equality gates per
+channel. Integer arithmetic lands on exactly the same palette entries; masks,
+priority, fractional-row overlap and the paused-view boundary are unchanged.

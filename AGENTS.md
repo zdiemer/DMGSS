@@ -98,6 +98,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   log length. Imported ROMs never inherit TEST PASSED from output or RAM values.
 - Run ./build.sh before ./upgrade.sh when image inputs change. Use a new image
   tag; keep Chart.yaml appVersion and values.yaml image.tag in sync.
+  tools/build.py recreates output directories: never run it while a browser
+  reads that worktree's dist. Image builds use their own isolated build context.
 - Converter uploads stay request-local; temporary generated files use tmpfs in
   deployment and are removed on completion. Do not impose a fixed upload-byte cap. Keep hardware validation, escaped
   metadata, no-store responses, no runtime scripts, and no hidden ROM persistence.

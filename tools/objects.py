@@ -1,5 +1,7 @@
 """Combinational DMG object composition from committed OAM/VRAM, not a PPU trace."""
 
+from display_color import shade_rgb
+
 
 def mini_cells(extra):
     return ''.join(f'<div class="bg-cell {extra}" style="--bg-x:{x};--bg-y:{y}">'
@@ -81,7 +83,6 @@ def stylesheet():
             values.append(f'--obj-row{y}:calc((1 - var(--obj-flip-y)) * {normal} + var(--obj-flip-y) * ((1 - var(--obj-tall)) * {short} + var(--obj-tall) * {tall}));')
         rules.append(f'@container object-tile style(--obj-tile:calc({tile})) {{.obj-paint {{{"".join(values)}}}}}')
     declarations, masks, layers = [], [], []
-    colors = [(177,195,126),(139,175,98),(82,117,71),(49,69,44)]
     for y in range(16):
         mask_stops, color_stops, bridges = [], [], []
         for x in range(8):
@@ -91,12 +92,11 @@ def stylesheet():
             bit = f'pow(2,(1 - var(--obj-flip-x)) * {7-x} + var(--obj-flip-x) * {x})'
             ident = f'(mod(round(down,var(--obj-row{y}) / ({bit})),2) + 2 * mod(round(down,var(--obj-row{y}) / (256 * ({bit}))),2))'
             declarations.append(f'--write-word-0-{n}:calc({ident});--write-word-1-{n}:mod(round(down,var(--obj-palette) / pow(4,var(--write-word-0-{n}))),4);')
-            channels = ['calc(' + ' + '.join(f'{colors[s][c]} * max(0,1 - abs(var(--write-word-1-{n}) - {s}))' for s in range(4)) + ')' for c in range(3)]
             stop = f' {x*12.5:g}% {(x+1)*12.5:g}%'
             mask_stops.append(f'rgb(0 0 0 / calc(min(1,var(--write-word-0-{n})) * var(--obj-line{y})))' + stop)
             if y < 15:
                 bridges.append(f'rgb(0 0 0 / calc(min(1,var(--write-word-0-{n}),var(--write-word-0-{n+8})) * var(--obj-line{y}) * var(--obj-line{y+1})))' + stop)
-            color_stops.append(f'rgb({" ".join(channels)})' + stop)
+            color_stops.append(shade_rgb(f'var(--write-word-1-{n})') + stop)
         # The bottom mask row may rasterize shorter than a fractional box.
         # Extend it under the wrapper's clip, never into another visible row.
         extension = '1' if y==15 else '(1 - var(--obj-tall))' if y==7 else '0'
