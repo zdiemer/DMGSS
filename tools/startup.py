@@ -18,6 +18,7 @@ def dmg_registers(data):
         'a': 1, 'f': 0xB0 if data[0x14D] else 0x80,
         'b': 0, 'c': 0x13, 'd': 0, 'e': 0xD8, 'h': 1, 'l': 0x4D,
         'pc': 0x100, 'sp': 0xFFFE, 'ime': 0, 'ime-delay': 0, 'halt-bug': 0,
+        'm65280': 0xCF, 'joypad-held': 0, 'joypad-lines': 15,
         'm65281': 0, 'm65282': 0x7E, 'm65284': 0xAB, 'div-low': 0,
         'm65285': 0, 'm65286': 0, 'm65287': 0xF8, 'm65295': 0xE1,
         'm65344': 0x91, 'm65345': 0x85, 'm65346': 0, 'm65347': 0,

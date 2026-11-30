@@ -5,6 +5,7 @@ import shutil
 import argparse
 import re
 from cpu import diagnostic, stack_rom, tile_rom
+import joypad
 import portable
 import checkpoint
 import automatic
@@ -17,6 +18,7 @@ from lcd_lab import lcd_rom, boundary_rom as lcd_boundary, boundary_seed as lcd_
 from palette_lab import palette_rom
 from video_memory import video_rom
 from background_lab import background_rom
+from joypad_lab import joypad_rom
 from background import install as install_background
 from serial_io import monitor_html
 from serial_lab import serial_rom, boundary_rom as serial_boundary, boundary_seed as serial_seed
@@ -82,7 +84,7 @@ def build(rom=None, out=None, tile=False, bounded=False, stack=False, alu=False,
         html = html.replace('</head>', '<link rel="stylesheet" href="portable.css"></head>')
         html = html.replace('POWER ON', 'RUN').replace('POWER OFF', 'RESET VIEW').replace('class="start">POWER', 'class="start">RUN / RESET')
         html = html.replace('STREAMING MODE / TILE MEMORY', 'COMPATIBLE MODE / 128 STEPS')
-        html = html.replace('href="/"', 'href="/portable/"').replace('href="/tile/"', 'href="/portable/tile/"').replace('href="/stack/"', 'href="/portable/stack/"').replace('href="/alu/"', 'href="/portable/alu/"').replace('href="/bits/"', 'href="/portable/bits/"').replace('href="/high/"', 'href="/portable/high/"').replace('href="/interrupts/"', 'href="/portable/interrupts/"').replace('href="/timers/"', 'href="/portable/timers/"').replace('href="/serial/"', 'href="/portable/serial/"').replace('href="/lcd/"', 'href="/portable/lcd/"').replace('href="/palette/"', 'href="/portable/palette/"').replace('href="/video/"', 'href="/portable/video/"').replace('href="/background/"', 'href="/portable/background/"')
+        html = html.replace('href="/"', 'href="/portable/"').replace('href="/tile/"', 'href="/portable/tile/"').replace('href="/stack/"', 'href="/portable/stack/"').replace('href="/alu/"', 'href="/portable/alu/"').replace('href="/bits/"', 'href="/portable/bits/"').replace('href="/high/"', 'href="/portable/high/"').replace('href="/interrupts/"', 'href="/portable/interrupts/"').replace('href="/timers/"', 'href="/portable/timers/"').replace('href="/serial/"', 'href="/portable/serial/"').replace('href="/lcd/"', 'href="/portable/lcd/"').replace('href="/palette/"', 'href="/portable/palette/"').replace('href="/video/"', 'href="/portable/video/"').replace('href="/background/"', 'href="/portable/background/"').replace('href="/joypad/"', 'href="/portable/joypad/"')
         html = html.replace('<a href="/portable/">Switch to compatible mode</a>', '<a href="/">Switch to streaming mode</a>')
         html = html.replace('>RUNNING<', '>STEP LIMIT<').replace('CPU WRITING VRAM', '128-STEP LIMIT')
         html = html.replace('Testing CSS state storage…', 'Evaluating CSS stages…')
@@ -102,6 +104,7 @@ def build(rom=None, out=None, tile=False, bounded=False, stack=False, alu=False,
 def build_checkpoint(rom, out, tile=False, cartridge="counter", initial=None):
     build(rom, out, tile=tile, bounded=True, stack=cartridge == 'stack', alu=cartridge == 'alu', bits=cartridge == 'bits', high=cartridge == 'high', interrupts=cartridge == 'interrupts', timers=cartridge == 'timers', serial=cartridge == 'serial', lcd=cartridge == 'lcd', palette=cartridge == 'palette', video=cartridge == 'video', emit_machine=False)
     css, commit, inputs, controls, readers, input_css, copy_css = checkpoint.generate(rom, initial=initial)
+    css += joypad.control_css() + joypad.output_css('.pipeline-read.machine')
     (out / 'machine.css').write_text(css)
     # Keep each stylesheet below Chromium's per-sheet selector budget.
     sheets = []
@@ -113,6 +116,7 @@ def build_checkpoint(rom, out, tile=False, cartridge="counter", initial=None):
                 (out / name).write_text(query + '\n'.join(lines[start:start+65536]) + '\n}')
                 sheets.append(f'<link rel="stylesheet" href="{name}">')
     html = (out / 'index.html').read_text()
+    html = joypad.install(html,initial)
     html = html.replace('<body ', '<body data-checkpoint ')
     html = re.sub(r'<p class="checkpoint-link">.*?</p>', '', html)
     html = html.replace('</head>', '<link rel="stylesheet" href="checkpoint.css">' + ''.join(sheets) + '</head>')
@@ -133,6 +137,7 @@ def build_checkpoint(rom, out, tile=False, cartridge="counter", initial=None):
     html = html.replace('href="/portable/serial/"', 'href="/checkpoint/serial/"')
     html = html.replace('href="/portable/lcd/"', 'href="/checkpoint/lcd/"')
     html = html.replace('href="/portable/palette/"', 'href="/checkpoint/palette/"')
+    html = html.replace('href="/portable/joypad/"', 'href="/checkpoint/joypad/"')
     html = html.replace('href="/portable/video/"', 'href="/checkpoint/video/"')
     html = html.replace('href="/portable/background/"', 'href="/checkpoint/background/"')
     active = '/checkpoint/video/' if cartridge == 'video' else '/checkpoint/palette/' if cartridge == 'palette' else '/checkpoint/lcd/' if cartridge == 'lcd' else '/checkpoint/serial/' if cartridge == 'serial' else '/checkpoint/timers/' if cartridge == 'timers' else '/checkpoint/interrupts/' if cartridge == 'interrupts' else '/checkpoint/high/' if cartridge == 'high' else '/checkpoint/bits/' if cartridge == 'bits' else '/checkpoint/alu/' if cartridge == 'alu' else '/checkpoint/stack/' if cartridge == 'stack' else '/checkpoint/tile/' if tile else '/checkpoint/diagnostic/' if cartridge == 'diagnostic' else '/checkpoint/'
@@ -154,8 +159,10 @@ def build_automatic(rom, out, tile=False, cartridge="counter", initial=None, str
     shell = (out / 'style.css').read_text()
     (out / 'style.css').write_text('@layer console {\n' + shell + '\n}\n')
     css, cells, readers = automatic.generate(rom, initial=initial, arithmetic=not streaming)
+    css += joypad.control_css() + joypad.output_css('.auto-output')
     (out / 'machine.css').write_text(css)
     html = (out / 'index.html').read_text()
+    html = joypad.install(html,initial)
     opening = ''.join(f'<div class="auto-reader auto-reader-{i}">' for i in range(readers)) + '<div class="auto-seed">'
     html = html.replace('<div class="clock">', '<div class="clock">' + opening)
     html = html.replace('</div></div>\n    </section>', '</div>' * (readers + 1) + '</div></div>\n    </section>')
@@ -182,6 +189,7 @@ def build_automatic(rom, out, tile=False, cartridge="counter", initial=None, str
     html = html.replace('href="/portable/palette/"', 'href="/automatic/palette/"')
     html = html.replace('href="/portable/video/"', 'href="/automatic/video/"')
     html = html.replace('href="/portable/background/"', 'href="/automatic/background/"')
+    html = html.replace('href="/portable/joypad/"', 'href="/automatic/joypad/"')
     active = '/automatic/video/' if cartridge == 'video' else '/automatic/palette/' if cartridge == 'palette' else '/automatic/lcd/' if cartridge == 'lcd' else '/automatic/serial/' if cartridge == 'serial' else '/automatic/timers/' if cartridge == 'timers' else '/automatic/interrupts/' if cartridge == 'interrupts' else '/automatic/high/' if cartridge == 'high' else '/automatic/bits/' if cartridge == 'bits' else '/automatic/alu/' if cartridge == 'alu' else '/automatic/stack/' if cartridge == 'stack' else '/automatic/tile/' if tile else '/automatic/diagnostic/' if cartridge == 'diagnostic' else '/automatic/'
     html = current_cartridge(html, active)
     if cartridge == 'counter' and not tile:
@@ -226,6 +234,18 @@ def build_background(out, mode, initial=None, rom=None):
     document = document.replace('Embedded diagnostic: loads, arithmetic, branches and RAM.', 'Background cartridge: writes tiles and map entries, then changes SCX/SCY after the first checkpoint.')
     document = document.replace('</aside>', '<p class="background-note">Background memory view: 160×144 pixels from the selected tile map, tile data, SCX/SCY and BGP. The original ROM draws CSS, then scrolls across both map edges after the first 128 instructions. In Automatic and Streaming modes, pause to view it. This view uses committed memory; it does not capture scanlines. Window, sprites and mid-frame effects are not rendered.</p></aside>')
     (out / 'index.html').write_text(document)
+
+
+def build_joypad(out,mode):
+    rom=ROM(joypad_rom(),0)
+    if mode=='portable':build(rom,out,bounded=True)
+    elif mode=='checkpoint':build_checkpoint(rom,out,cartridge='joypad')
+    else:build_automatic(rom,out,cartridge='joypad',streaming=mode=='streaming')
+    html=(out/'index.html').read_text().replace('SYSTEM DIAGNOSTIC','JOYP / BUTTON INTERRUPTS')
+    html=html.replace('<span class="passed">TEST PASSED</span>', '').replace('<span class="stopped">HALTED</span>', '<span class="stopped">WAITING</span>')
+    html=html.replace('</aside>', '<p class="joypad-note">This original cartridge selects A/B/Select/Start and waits in HALT. A new action-button press invokes the joypad interrupt; the handler increments RAM C002, and the main loop records JOYP in C000. Held buttons do not repeat; release and press again. Compatible mode reads JOYP but has no live controls. <a href="/automatic/joypad/">Use automatic continuation</a> or save manual checkpoints. No script handles input.</p></aside>')
+    prefix='' if mode=='streaming' else '/'+mode
+    (out/'index.html').write_text(current_cartridge(html,prefix+'/joypad/'))
 
 
 if __name__ == '__main__':
@@ -280,7 +300,17 @@ if __name__ == '__main__':
     build_automatic(video_rom(), ROOT / 'dist/automatic/video', tile=True, cartridge='video')
     for mode in ('portable','automatic','checkpoint','streaming'):
         build_background(ROOT / 'dist' / ('' if mode=='streaming' else mode) / 'background', mode)
+    for mode,path in [('portable','portable/joypad'),('automatic','automatic/joypad'),('checkpoint','checkpoint/joypad'),('streaming','joypad')]:
+        build_joypad(ROOT / 'dist' / path,mode)
     if args.fixtures:
+        import joypad_fixtures
+        joypad_out=ROOT / 'dist/tests/joypad'
+        joypad_fixtures.build(joypad_out)
+        joypad_fixtures.build_cpu(joypad_out)
+        build(joypad_fixtures.matrix_rom(), joypad_out/'portable', bounded=True, initial={'joypad-held':149})
+        for mode in ('automatic','streaming'):
+            build_automatic(ROM(joypad_fixtures.input_rom(),0), joypad_out/mode, streaming=mode=='streaming')
+        build_checkpoint(ROM(joypad_fixtures.input_rom(),0), joypad_out/'checkpoint')
         import background_fixtures
         background_fixtures.build(ROOT / 'dist/tests/background')
         import video_fixtures

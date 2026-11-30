@@ -37,7 +37,7 @@ test('all 256 work RAM bytes survive automatic banks with distinct values',async
   await expect.poll(()=>read(page,['ticks','pc','h','l','f','halted','fault']),{timeout:progressBudget,intervals:[1000,5000]}).toEqual({ticks:770,pc:264,h:192,l:0,f:160,halted:1,fault:0});
   const expected=Object.fromEntries(Array.from({length:256},(_,i)=>['m'+(49152+i),i]));
   expect(await read(page,Object.keys(expected))).toEqual(expected);
-  expect(await page.locator('.scroll-memory').count()).toBe(16631);
+  expect(await page.locator('.scroll-memory').count()).toBe(16637);
 });
 for(const mode of ['automatic','checkpoint'])test(`new work RAM and echo survive a ${mode} bank`,async({page},info)=>{
   test.setTimeout(900000);
@@ -52,7 +52,7 @@ for(const mode of ['automatic','checkpoint'])test(`new work RAM and echo survive
     while(true){
       const state=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
       if(!state['copy-remaining'])break;
-      expect(saved++).toBeLessThan(132538);
+      expect(saved++).toBeLessThan(132558);
       const label=page.locator(`.bank${1-state['bank-phase']}.copy-${state['copy-index']}`);
       if(info.project.name.endsWith('mobile'))await label.tap();else await label.click();
       await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(state['copy-remaining']-1);
@@ -87,7 +87,7 @@ test('echo fetch at the last byte rejects a missing immediate atomically',async(
   await upload(page,[0x3E,0x3E,0xEA,0xFF,0xDD,0xC3,0xFF,0xFD]);
   await run(page,{ticks:3,tcycles:40,pc:65023,a:62,m56831:62,halted:0,fault:1});
 });
-for(const address of [0xA000,0xFE00,0xFEA0,0xFF00])test(`unimplemented memory ${address.toString(16)} remains a trap`,async({page})=>{
+for(const address of [0xA000,0xFE00,0xFEA0,0xFF03])test(`unimplemented memory ${address.toString(16)} remains a trap`,async({page})=>{
   await upload(page,[0x3E,0x5A,0xEA,address&255,address>>8]);
   await run(page,{ticks:1,pc:258,a:90,m49152:0,m49407:0,halted:0,fault:1});
 });

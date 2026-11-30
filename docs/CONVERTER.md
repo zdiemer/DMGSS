@@ -114,7 +114,7 @@ pause Automatic/Streaming to inspect a stable background.
   Diagnostic reset starts LCDC off and STAT at 84; the DMG profile uses the values above. LCDC/STAT/LY/LYC, VBlank and STAT requests
   use fixed-duration scanlines, including HALT waits. Scanline pixel capture, window, sprites, LCD
   startup quirks, STAT write glitches and VRAM/OAM bus restrictions are absent.
-  Larger cartridge banking, cartridge RAM, full graphics, cable peers, joypad and audio are unimplemented. Unknown instructions and unmapped
+  Larger cartridge banking, cartridge RAM, full graphics, cable peers and audio are unimplemented. Unknown instructions and unmapped
   accesses trap. HALTED means the program halted, not that a game is compatible.
 
 ZIP handling is also available offline and needs only the Python standard library.
@@ -155,3 +155,21 @@ and the next instruction sees a successful bank write. See [MBC1](https://gbdev.
 BGP (FF47) is now available to imported ROMs, with an initial value of zero.
 The tile viewer applies its background shade mappings. The optional background view renders 160×144 pixels from committed memory;
 it does not establish game compatibility. Conversion still only encodes ROM data.
+
+## Joypad controls
+
+Automatic, Streaming and Manual checkpoints expose eight native checkbox
+controls. Tap a control to hold its button, and tap again to release it; Tab and
+Space provide keyboard access. Controls are toggles because short physical
+presses could be missed by these slow batches. They do not use JavaScript.
+
+The requested buttons enter retained state at the next completed batch. They
+cannot change the instructions already evaluated in the current batch. Manual
+users must save the changed input bits along with CPU/RAM state before committing.
+Pausing freezes emulated input; button changes are applied after resuming.
+Compatible mode reads and writes JOYP with released inputs and has no live
+controls. Reset clears the toggle controls along with the machine.
+
+JOYP implements both selection groups and press-edge interrupts, including HALT
+wakeup. This is batch-sampled input, not physical switch timing, bounce, SGB
+signaling or STOP support. Input support alone does not establish gameplay.

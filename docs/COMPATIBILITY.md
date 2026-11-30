@@ -108,8 +108,8 @@ Interrupt entry is one atomic CSS transition, with no retired instruction tick.
 It accounts for 20 T-cycles (five M-cycles), but does not model their individual
 bus operations, interrupt cancellation during stack writes, or general IE/IF races.
 Timers and internal serial transfers request interrupts independently and wake HALT.
-LCD and joypad sources remain unimplemented. Original seeded wakeup regressions are
-retained alongside the timer-driven programs.
+Fixed-duration LCD sources and batch-sampled joypad edges now also request interrupts.
+Original seeded wakeup regressions remain alongside these peripheral programs.
 IF starts at E0 (unused bits read as one); IE and IME start at zero. This is an
 explicit test start state, not a boot-ROM/post-boot hardware state.
 
@@ -308,9 +308,9 @@ returning to their initial value before later writes. These are original tests,
 not new upstream ROM passes. Existing upstream vectors are unchanged; original
 unmapped-memory fixtures move to FE00 or the FDFF/FE00 boundary.
 
-Full-map documents are much larger. Worst-case converter budgets are 12 MiB for
-Compatible, 24 MiB for Automatic, and 96 MiB for Manual. Automatic storage has
-16,631 cells; Manual has 132,538 bits per bank (including LCD timing and BGP state). Browser resource limits and mobile
+Full-map documents are much larger. Worst-case converter budgets are 16 MiB for
+Compatible, 32 MiB for Automatic, and 144 MiB for Manual. Automatic storage has
+16,637 cells; Manual has 132,558 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
 performance remain material constraints. Linux WebKit testing does not certify
 this expanded memory on real iOS devices.
 
@@ -454,3 +454,18 @@ LCD idle updates exceeded the 6 GiB WebKit browser cap. This is committed memory
 not scanline output: window, sprites and raster effects remain unsupported.
 These component checks do not establish dmg-acid2 or game compatibility, and
 Linux WebKit coverage is not physical iOS certification.
+
+## Joypad (0.27.0)
+
+Original CSS fixtures test all button masks and selection groups, every JOYP
+selection-write byte, read-only/unused bits, falling-edge detection and frozen
+state. Separate CPU cases cover read/write addressing, two-byte transfers,
+atomic traps, IF reads/writes, interrupt acknowledgement and simultaneous requests
+from all five sources. Expectations follow Pan Docs; these are original contracts,
+not a full upstream ROM-suite pass. The existing upstream data remains unchanged.
+
+Native controls exercise repeated press/release, unselected direction inputs,
+held-button non-repetition, HALT wakeup, pause/resume, manual source immutability,
+and an offline uploaded cartridge with reset. Inputs are sampled at continuation
+boundaries. Physical switch timing, SGB signaling and STOP remain unimplemented;
+this does not establish commercial-game compatibility or real-device iOS support.

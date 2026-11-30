@@ -54,7 +54,7 @@
    Still needed: scanline pixel capture, window, sprites, variable mode-3 timing
    and DMG startup/STAT quirks.
 5. Complete SM83 control/timing behavior, hardware interrupt sources, timers and DMA, verified against test ROMs.
-6. Joypad integration, sprites, further cartridge banking and game testing.
+6. **Joypad foundation:** FF00 matrix selection, falling-edge interrupts and native toggle controls in continuation modes. Input is retained at batch boundaries; manual copying stays explicit. Sprites, further cartridge banking and game testing remain.
 
 Audio and persistent saves require separate feasibility research. HTML file
 inputs cannot expose ROM bytes to CSS: local import needs a JS loader or an
@@ -100,7 +100,9 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   and scalable ROM lookup, not by silently accepting inaccessible data.
 - DMG startup register profile: optional CPU/implemented-I/O initialization,
   retained through all modes and reset; RAM/VRAM and internal phases remain
-  explicit approximations. Next: required I/O, joypad, OAM and DMA.
+  explicit approximations.
+- Joypad: native toggle controls, retained batch input, FF00 selection and falling-edge
+  interrupt requests including HALT wakeup. Next: remaining I/O, OAM and DMA.
 - Add window/sprites and a continuously useful display, then address CPU/display
   throughput. The current paused memory view and slow full-bank copies are not
   a playable-game result.
