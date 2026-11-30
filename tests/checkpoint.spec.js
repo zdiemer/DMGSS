@@ -60,8 +60,8 @@ test('checkpoint reuses two banks across nine batches and byte wrap', async ({pa
   await page.screenshot({path:info.outputPath(`checkpoint-${info.project.name}.png`),fullPage:true});
 });
 test('checkpoint preserves branches and flags until a later HALT', async ({page})=>{
-  // Two transfers include changing divider bits; assert progress after every save.
-  test.setTimeout(600000);
+  // Two full-memory transfers include changing divider bits. Use the suite's
+  // copying allowance and keep the progress/source checks after every save.
   await page.goto('/checkpoint/tests/long-loop/'); await page.locator('.power-switch').click();
   expect((await read(page,['ticks'])).ticks).toBe(128);
   await continueBatch(page); await continueBatch(page);
@@ -133,8 +133,8 @@ test('checkpoint capability failure hides copy controls', async ({page})=>{
   await expect(page.locator('.checkpoint-controls')).not.toBeVisible();
 });
 test('checkpoint preserves live nested-call frames across a manual bank transfer', async ({page})=>{
-  // The full stack frame requires many native bit saves; CI exceeded two minutes.
-  test.setTimeout(600000);
+  // Full stack transfers use the suite allowance, with every native save and
+  // the live frame checked just as in the other full-memory continuation cases.
   await page.goto('/checkpoint/tests/stack-continuation/'); await page.locator('.power-switch').click();
   expect(await read(page,['ticks','pc','b','c','sp','m49212','m49213','m49214','m49215'])).toEqual({ticks:128,pc:270,b:171,c:205,sp:49212,m49212:52,m49213:18,m49214:9,m49215:1});
   await continueBatch(page);

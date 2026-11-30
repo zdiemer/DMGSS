@@ -1062,3 +1062,35 @@ decode each pixel to an integer shade in 0–3. RGB channels use the change in
 slope between the four fixed display colors instead of four equality gates per
 channel. Integer arithmetic lands on exactly the same palette entries; masks,
 priority, fractional-row overlap and the paused-view boundary are unchanged.
+
+## Event-bounded HALT waits
+
+Automatic and Streaming use a variable idle interval while the CPU is already
+sleeping with no enabled interrupt pending. The earliest timer falling edge,
+internal serial bit, LCD mode/line boundary (including LY153 dot 4), or APU
+DIV-bit-12 falling edge bounds that interval. A pending timer reload, DMA, newly
+sampled joypad change or unsampled STAT signal limits it to four T-cycles.
+Disabled peripherals impose no earlier event. The longest interval is one APU
+frame period (8,192 T-cycles); quiescent HALT still freezes as documented.
+
+The interval ends on the first existing four-T-cycle sample of the event,
+including for unaligned diagnostic seeds. One peripheral lane processes that
+interval; the other five are inactive. Normal instructions, interrupt entry,
+and the initial HALT instruction still use their original four-cycle lanes.
+Timer overflow and reload therefore remain separate transitions; serial and APU
+process at most one edge; the LCD cannot skip an intermediate mode or shared
+STAT edge. An already pending IE&IF takes the original wake path before any
+idle advance, independently of IME. No instructions are executed in Python or
+replaced with traces. Compatible and Manual preserve their bounded stepping.
+
+The compact tests specify event times and results independently, then compare
+all retained fields against repeated ordinary four-cycle CSS stages. A separate
+native Automatic test compares all 12,695 fields with complete WRAM, VRAM and
+8 KiB cartridge RAM after a real bank-crossing ROM, VBlank interrupt, CPU writes
+and final quiescent HALT. These are contracts of the existing approximate timing
+model, not proof of sub-M-cycle bus accuracy or commercial gameplay.
+
+Hardware references: [HALT](https://gbdev.io/pandocs/halt.html),
+[timer reload](https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html), and
+[STAT/LY](https://gbdev.io/pandocs/STAT.html). The four-cycle sample, fixed mode-3
+length and disconnected serial phase remain the existing approximations.

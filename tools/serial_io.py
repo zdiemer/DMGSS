@@ -12,7 +12,8 @@ def circuit(equals):
     expr = {
         'serial-live': f'calc(round(down,var(--m{SC}) / 128) * mod(var(--m{SC}),2))',
         'serial-elapsed': 'calc(var(--serial-phase) + var(--serial-live) * var(--timer-cycles))',
-        # An accepted CPU operation is at most 24 T-cycles: at most one bit edge.
+        # CPU operations take at most 24 T-cycles; HALT batches stop at the next
+        # bit edge. Both paths therefore shift at most one bit per stage.
         'serial-edge': 'calc(var(--serial-live) * round(down,var(--serial-elapsed) / 512))',
         'serial-done': f'calc(var(--serial-edge) * ({equals("serial-bits",7)}))',
         'serial-sb': f'calc(var(--m{SB}) + var(--serial-edge) * (mod(2 * var(--m{SB}) + 1,256) - var(--m{SB})))',

@@ -106,6 +106,11 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; FEA0–FEFF uses the unblocked DMG unused-bus behavior. OAM DMA now retains timed transfers; remaining work includes general DMA bus conflicts and remaining I/O.
 - Reduce RAM propagation work by inheriting unchanged pages through CPU stages;
   retain full memory semantics and both browser decoders.
+- Automatic/Streaming HALT advances to the next peripheral event rather than
+  spending a generic CPU stage on every four idle clocks. Timer reloads, DMA,
+  newly sampled controls and pending interrupts retain their existing ordering.
+  This reduces idle work; it does not accelerate busy ROM loops or supply a
+  continuous game display. Compatible/Manual stepping remains unchanged.
 - Window and sprite composition are implemented in the paused memory view; add a continuously useful display, then address CPU/display
   throughput. The current paused memory view and slow full-bank copies are not
   a playable-game result.
@@ -116,7 +121,9 @@ Current cartridge-RAM validation uses full nonzero 8/32 KiB fixtures, including
 rewrites to zero and post-HALT retention. The 32 KiB Automatic fixture passes
 Chromium and Linux WebKit after splitting readiness expressions and shortening
 the CPU pipeline. WebKit peaked at 8.14 GiB under a 10 GiB container limit; the
-same case exceeds 6 GiB. These costs remain a practical compatibility problem.
+same case exceeds 6 GiB. The Chromium Manual sequence from 8 KiB to 32 KiB also
+exceeded a 6 GiB cap; it passed under 10 GiB with a 6.59 GiB peak. These costs
+remain a practical compatibility problem.
 
 The official freely distributed **Tobu Tobu Girl** cartridge has been accepted
 through normal ZIP upload with the optional DMG startup profile. The window

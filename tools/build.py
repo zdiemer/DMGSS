@@ -68,7 +68,7 @@ def build(rom=None, out=None, tile=False, bounded=False, stack=False, alu=False,
         html = html.replace('SYSTEM DIAGNOSTIC', 'INTERRUPTS / REQUEST + RETURN')
     if lcd:
         html = html.replace('SYSTEM DIAGNOSTIC', 'LCD / SCANLINE + WAKE')
-        html = html.replace('</aside>', '<p class="lcd-note">LCD lab waits for scanline 2, then wakes through a STAT interrupt. It needs multiple batches: <a href="/automatic/lcd/">use automatic mode</a> or save manual checkpoints. Compatible mode stops while waiting. This is fixed-duration LCD timing. Select Background to inspect committed VRAM; background, window and sprites use a paused memory view, while scanline pixel capture remains unimplemented. OAM DMA has explicit bus-conflict limits.</p></aside>')
+        html = html.replace('</aside>', '<p class="lcd-note">LCD lab waits for scanline 2, then wakes through a STAT interrupt. Bounded execution needs multiple batches: <a href="/automatic/lcd/">use automatic mode</a> or save manual checkpoints. Compatible mode stops while waiting. This is fixed-duration LCD timing. Select Background to inspect committed VRAM; background, window and sprites use a paused memory view, while scanline pixel capture remains unimplemented. OAM DMA has explicit bus-conflict limits.</p></aside>')
     if serial:
         html = html.replace('SYSTEM DIAGNOSTIC', 'SERIAL / SEND + RECEIVE')
         html = html.replace('<details class="serial-monitor">', '<details class="serial-monitor" open>')
@@ -352,6 +352,9 @@ if __name__ == '__main__':
         build_checkpoint(lcd_blocked(), ROOT / 'dist/checkpoint/tests/lcd-blocked', initial=lcd_blocked_seed())
         import lcd_fixtures
         lcd_fixtures.build(ROOT / 'dist/tests/lcd')
+        import halt_fixtures
+        halt_fixtures.build(ROOT / 'dist/tests/halt')
+        halt_fixtures.build_full(ROOT / 'dist/tests/halt', build_automatic)
         build_checkpoint(lcd_boundary(), ROOT / 'dist/checkpoint/tests/lcd-boundary', initial=lcd_seed())
         build_automatic(lcd_boundary(), ROOT / 'dist/automatic/tests/lcd-boundary', initial=lcd_seed())
         build_automatic(ROM([0x76]), ROOT / 'dist/automatic/tests/lcd-idle', initial={'halted':1,'m65344':128,'m65345':134})

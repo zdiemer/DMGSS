@@ -1,0 +1,156 @@
+"""Literal HALT event contracts and generic four-cycle reference pipelines.
+
+No Python executes instructions or clocks. Expected event times are specified
+independently from the scheduler, using the documented DMG peripheral periods.
+The compact differential pages retain every CPU/peripheral field and OAM byte;
+full-map continuation is tested separately.
+"""
+import json
+from pathlib import Path
+from cpu import machine
+from lcd_fixtures import seed
+from portable import storage
+from rom import ROM
+from work_memory import pack_initial, seed_property
+
+
+def cases():
+    rows = []
+    def add(name, initial, cycles, expect=None, *, run=1, reference=True):
+        rows.append(dict(name=name, initial={'pc':65408, 'sp':65534,
+            'halted':1, 'm65408':0, **initial}, cycles=cycles,
+            expect={'ticks':0, 'tcycles':0, 'fault':0, **(expect or {})},
+            run=run, reference=reference))
+    add('lcd-mode2', seed(), 80, {'lcd-dot':80, 'm65345':131})
+    add('lcd-mode3', seed(dot=100, mode=3, control=8), 152,
+        {'lcd-dot':252, 'lcd-stat':1, 'm65295':226})
+    add('lcd-hblank', seed(dot=300, mode=0, control=32), 156,
+        {'lcd-line':1, 'lcd-dot':0, 'lcd-stat':1, 'm65295':226})
+    add('vblank-entry', seed(line=143, dot=252, mode=0, control=16), 204,
+        {'lcd-line':144, 'lcd-dot':0, 'm65295':227})
+    add('vblank-line', seed(line=144, mode=1, control=16, signal=1), 456,
+        {'lcd-line':145, 'lcd-dot':0, 'm65295':224})
+    add('ly153-zero', seed(line=153, mode=1, control=64, lyc=0), 4,
+        {'lcd-line':153, 'lcd-dot':4, 'm65348':0, 'm65295':226})
+    add('ly153-end', seed(line=153, dot=4, mode=1, control=64, lyc=0, signal=1), 452,
+        {'lcd-line':0, 'lcd-dot':0, 'm65348':0, 'm65295':224})
+    add('stat-or-stays-high', seed(dot=300, mode=0, control=40, signal=1), 156,
+        {'lcd-line':1, 'lcd-stat':1, 'm65295':224})
+    add('stat-unlatched-seed', seed(dot=300, mode=0, control=8), 4,
+        {'lcd-dot':304, 'm65295':226})
+    add('unaligned-lcd', seed(dot=77), 4, {'lcd-dot':81, 'm65345':131})
+    for select, phase, cycles in [(0,768,256),(1,0,16),(2,0,64),(3,0,256)]:
+        add(f'timer-{select}', {'m65287':252+select, 'm65284':phase//256,
+            'div-low':phase%256, 'm65285':23}, cycles, {'m65285':24})
+    add('timer-overflow', {'m65287':253, 'm65285':255, 'm65286':42}, 16,
+        {'m65285':0, 'timer-reload':1, 'm65295':224})
+    add('timer-reload', {'timer-reload':1, 'm65286':42}, 4,
+        {'m65285':42, 'timer-reload':0, 'm65295':228})
+    add('unaligned-timer', {'m65287':253, 'div-low':13}, 4,
+        {'div-low':17, 'm65285':1})
+    add('serial-bit', {'m65282':255, 'm65281':165}, 512,
+        {'m65281':75, 'serial-phase':0, 'serial-bits':1, 'serial-tx':1})
+    add('serial-complete', {'m65282':255, 'm65281':255, 'serial-bits':7,
+        'serial-tx':82}, 512, {'m65282':127, 'serial-count':1,
+        'serial-log0':165, 'm65295':232})
+    add('external-serial-quiescent', {'m65282':254}, 0, {'clocked':0})
+    add('apu-length', {'m65318':129, 'm65298':240, 'm65300':64,
+        'apu-length1':1, 'm65284':30}, 512,
+        {'m65318':128, 'apu-length1':0, 'apu-frame':1})
+    add('apu-long-idle', {'m65318':128}, 8192,
+        {'m65284':32, 'div-low':0, 'apu-frame':1, 'clocked':1}, reference=False)
+    add('apu-sweep', {'m65318':129, 'm65298':240, 'm65296':17,
+        'm65299':232, 'm65300':3, 'apu-shadow':1000,
+        'apu-sweep-timer':1, 'apu-sweep-enabled':1, 'apu-frame':2,
+        'm65284':30}, 512, {'apu-shadow':1500, 'm65318':128, 'apu-frame':3})
+    add('divider-wrap', {'m65318':128, 'm65284':255, 'div-low':252}, 4,
+        {'m65284':0, 'div-low':0, 'apu-frame':1})
+    add('timer-before-lcd', seed(dot=100, mode=3, m65287=253), 16,
+        {'lcd-dot':116, 'm65285':1})
+    add('simultaneous-requests', seed(line=143, dot=452, mode=0, control=16,
+        **{'timer-reload':1, 'm65286':42, 'm65282':255, 'm65281':255,
+           'serial-phase':508, 'serial-bits':7}), 4, {'m65295':239})
+    add('joypad-first-sample', seed(m65280=223, **{'joypad-held':16}), 4,
+        {'lcd-dot':4, 'm65295':240, 'joypad-lines':14})
+    add('dma-active', seed(**{'dma-page':192, 'dma-index':0, 'm49152':165}), 4,
+        {'dma-index':1, 'm65024':165, 'lcd-dot':4})
+    add('dma-pending', seed(**{'dma-pending':2, 'm65350':192}), 4,
+        {'dma-pending':1, 'dma-index':160})
+    add('pause', seed(), 0, {'clocked':0, 'lcd-dot':0}, run=0)
+    add('fault', seed(fault=1), 0, {'clocked':0, 'fault':1, 'lcd-dot':0})
+    add('quiescent', {}, 0, {'clocked':0})
+    # These execute exactly one normal CPU operation rather than an idle hop.
+    add('pending-ime-off', seed(m65535=1, m65295=225), 4,
+        {'pc':65409, 'halted':0, 'ticks':1, 'tcycles':4, 'lcd-dot':4})
+    add('pending-ime-on', seed(m65535=1, m65295=225, ime=1), 20,
+        {'pc':64, 'sp':65532, 'ime':0, 'halted':0, 'm65295':224,
+         'ticks':0, 'tcycles':20, 'lcd-dot':20})
+    rows[-1]['reference_steps'] = 1
+    add('halt-instruction', seed(halted=0, m65408=0x76), 4,
+        {'pc':65409, 'ticks':1, 'tcycles':4, 'halted':1, 'lcd-dot':4})
+    return rows
+
+
+def build(out):
+    out=Path(out); out.mkdir(parents=True,exist_ok=True)
+    rows=cases()
+    for decoder in ('math','native'):
+        for fast in (False,True):
+            states={}
+            def collect(definitions):
+                states.update(definitions)
+                return storage(definitions)
+            css=machine(ROM([0]),collect,arithmetic=decoder=='math',
+                work_words=tuple(range(49152,49216,2)),video_words=(),
+                accelerated=False,halt_batching=fast).replace('\n.machine {','\n.pipeline-read {')
+            css+='\n.case{--run:0} #power:checked ~ .active{--run:1}\n'
+            variant=f'{decoder}-{"fast" if fast else "reference"}'
+            (out/f'{variant}.css').write_text(css)
+            (out/'fields.json').write_text(json.dumps({k:v[0] for k,v in states.items()}))
+            for row in rows:
+                if not fast and not row['reference']: continue
+                steps=1 if fast else row.get('reference_steps',max(1,row['cycles']//4))
+                assert steps<=128
+                initial=''.join(f'--{seed_property(k)}:{v};' for k,v in pack_initial(row['initial']).items())
+                pipeline='<div class="pipeline-read"><div class="pipeline-execute">'*steps
+                pipeline+='<div class="pipeline-read result"></div>'+'</div></div>'*steps
+                (out/f'{variant}-{row["name"]}.html').write_text(
+                    '<!doctype html><meta charset="utf-8"><title>HALT event contract</title>'
+                    f'<link rel="stylesheet" href="{variant}.css"><label for="power">Run</label>'
+                    '<input id="power" type="checkbox">'
+                    f'<section class="case{" active" if row["run"] else ""}" style="{initial}">{pipeline}</section>')
+    (out/'cases.json').write_text(json.dumps(rows))
+
+
+if __name__=='__main__': build(Path(__file__).resolve().parents[1]/'dist/tests/halt')
+
+
+def build_full(out, build_mode):
+    """Full WRAM/VRAM/8-KiB cartridge RAM, actual writes and a bank-spanning wait."""
+    import automatic
+    out=Path(out)
+    data=bytearray(131072)
+    data[0x40:0x45]=bytes([0xAF,0xE0,0x40,0x04,0xD9])
+    code=[0x3E,165,0xEA,0,192]+[0]*126+[0x76,0x3E,165,0xEA,2,192,0x76]
+    data[0x100:0x100+len(code)]=bytes(code)
+    rom=ROM(data,base=0,mbc1=True,ram_size=8192)
+    initial=seed(line=142,sp=65534,ime=1,m65535=1,
+                 **{'mbc-ram-enabled':1})
+    for start,stop,prefix in [(32768,40960,'vram'),(49152,57344,'wram'),(65536,73728,'cram')]:
+        initial.update({f'{prefix}{a}':(a*73+12345)%65536 for a in range(start,stop,2)})
+    original=automatic.machine
+    fields={}
+    def baseline(*args,**kwargs):
+        kwargs['halt_batching']=False
+        return original(*args,**kwargs)
+    def collect(definitions):
+        fields.update({name:value for name,(value,_) in definitions.items()})
+        return ''
+    original(rom,collect)
+    (out/'full-fields.json').write_text(json.dumps(list(fields)))
+    try:
+        build_mode(rom,out/'full-fast',initial=initial)
+        automatic.machine=baseline
+        build_mode(rom,out/'full-reference',initial=initial)
+    finally:
+        automatic.machine=original

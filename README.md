@@ -18,7 +18,7 @@ PPU and game compatibility remain ahead.
 
 [Try Palette lab](https://dmgss.zachd.duckdns.org/automatic/palette/): ROM code reverses the tile’s shades through BGP without changing its VRAM bytes. This remains a tile viewer, not LCD frame rendering.
 [Try Background](https://dmgss.zachd.duckdns.org/automatic/background/): a ROM draws and scrolls a 160×144 background from VRAM; pause to inspect it. Both tile maps, signed tile data, BGP and the WY/WX window overlay are supported. The view also composes 8×8/8×16 sprites from OAM with DMG priorities. It shows committed memory; scanline capture and continuous display remain ahead. The converter offers this view with `--display background`.
-MBC1 cartridges can retain 8/32 KiB of cartridge RAM. Battery saves are session-only: reset or closing the page loses them. Large RAM configurations need substantial desktop memory: the current 8/32 KiB Automatic test sequence approached a 10 GiB container limit in Linux WebKit. Mobile cartridge compatibility is unverified.
+MBC1 cartridges can retain 8/32 KiB of cartridge RAM. Battery saves are session-only: reset or closing the page loses them. Large RAM configurations need substantial desktop memory: measured 32 KiB cases include Chromium Manual above 6 GiB and the current Linux WebKit Automatic sequence near 10 GiB. Mobile cartridge compatibility is unverified.
 OAM DMA copies mapped ROM/RAM into sprite memory across continuation banks. General DMA bus conflicts and LCD-mode access restrictions remain ahead.
 APU control models sound-power registers, channel status, length and sweep; audible output and active wave-RAM timing remain unimplemented.
 See [the roadmap](docs/ROADMAP.md) for supported behavior and remaining work.

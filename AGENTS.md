@@ -72,6 +72,13 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   it atomically in every bank. The divider includes timer-driven HALT idle clocks;
   the CPU-work counter excludes them. This is not full bus timing.
 - Timer lanes advance in 4-T-cycle units, up to six per accepted CPU operation.
+  Automatic/Streaming HALT instead uses one event-bounded lane: stop at the next
+  timer edge/reload, serial bit, LCD mode/line/LY153 edge or APU frame event,
+  rounded to the existing four-T-cycle sample. Never cross an interrupt
+  opportunity; pending IE&IF takes the original wake path. DMA, new input and
+  unsampled STAT latch changes keep four-cycle steps. Compatible and Manual
+  preserve their original bounded-step behavior. Compare all retained fields
+  with ordinary idle steps, plus independent event and IRQ timing assertions.
   DIV is the high divider byte; resets also clear its low byte. Preserve TAC's
   high read bits, DMG falling-edge glitches, the one-M-cycle reload latch and
   IF bit 2 requests. Data reads observe the final M-cycle; writes occur at the
@@ -332,6 +339,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Automatic retention fixture passed Linux WebKit at an 8.14 GiB container peak
   under a 10 GiB cap; fresh 6 GiB attempts failed. This is a resource measurement,
   not iOS certification or a promise that arbitrary games fit in that memory.
+  The Chromium Manual 8-to-32 KiB sequence also exceeded 6 GiB; it passed
+  under a 10 GiB cap with a 6.59 GiB peak. Preserve the page-transition coverage.
   The later 8/32 KiB sequence with APU/DMA and gated storage approached the
   10 GiB cap without an OOM kill; leave headroom for page transitions.
 
