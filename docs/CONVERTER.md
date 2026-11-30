@@ -114,7 +114,7 @@ pause Automatic/Streaming to inspect a stable background.
   Diagnostic reset starts LCDC off and STAT at 84; the DMG profile uses the values above. LCDC/STAT/LY/LYC, VBlank and STAT requests
   use fixed-duration scanlines, including HALT waits. Scanline pixel capture, window, sprites, LCD
   startup quirks, STAT write glitches and VRAM/OAM bus restrictions are absent.
-  Larger cartridge banking, cartridge RAM, full graphics, cable peers and audio are unimplemented. Unknown instructions and unmapped
+  Larger cartridge banking, persistent cartridge saves, full graphics, cable peers and audible output are unimplemented. APU register/control behavior is supported; active wave-RAM accesses still trap. Unknown instructions and unmapped
   accesses trap. HALTED means the program halted, not that a game is compatible.
 
 ZIP handling is also available offline and needs only the Python standard library.

@@ -313,6 +313,9 @@ if __name__ == '__main__':
         cartram_fixtures.build(ROOT / 'dist/tests/cartram',build_oam_mode)
         import unused_fixtures
         unused_fixtures.build(ROOT / 'dist/tests/unused',build_oam_mode)
+        import apu_fixtures
+        apu_fixtures.build(ROOT / 'dist/tests/apu',build_oam_mode)
+        apu_fixtures.build_wide(ROOT / 'dist/tests/apu',build_oam_mode)
         import window_fixtures
         window_fixtures.build(ROOT / 'dist/tests/window',build_oam_mode)
         import joypad_fixtures

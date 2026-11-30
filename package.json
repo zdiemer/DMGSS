@@ -1,6 +1,6 @@
 {
   "name": "dmgss",
-  "version": "0.33.0",
+  "version": "0.35.1",
   "description": "HTML/CSS Game Boy emulator experiment",
   "scripts": {
     "build": "python3 tools/build.py",

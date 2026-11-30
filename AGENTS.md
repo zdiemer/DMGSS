@@ -77,8 +77,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   IF bit 2 requests. Data reads observe the final M-cycle; writes occur at the
   retirement boundary. Word transfers are still atomic, not bus-ordered.
 - HALT waits continue while TAC is enabled, reload is pending, or an internal
-  serial transfer is active, or the LCD is enabled, including with
-  IME/IE off. With no timer/reload/internal serial transfer/LCD and no pending enabled interrupt, halt is
+  serial transfer is active, or the LCD/APU is enabled, including with
+  IME/IE off. With no timer/reload/internal serial transfer/LCD/APU and no pending enabled interrupt, halt is
   quiescent and the experiment stops all clocks. Pause/fault/traps freeze timer
   state. Do not claim STOP/CGB, arbitrary T-phase or general bus-race accuracy.
 - Keep timer state and the clock-progress latch in the complete-bank handshake.
@@ -132,7 +132,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
   preserve upstream expectations and separate full-map retention tests.
-- Automatic mode has 16,805 scroll cells and grouped, non-inheriting raw timeline
+- Automatic mode has 16,897 scroll cells and grouped, non-inheriting raw timeline
   readers. Disable snapping on the source bank and whenever copying is disabled.
   WRAM/VRAM offset zero means never activated; 1..65,536 encode the word relative
   to its initial value. Once either bank activates a word, never hide its cells
@@ -143,7 +143,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   separate; peripheral fields are never paired.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
-  immutability during every bit save, and the 133,870-bit complete-bank check.
+  immutability during every bit save, and the 134,216-bit complete-bank check.
   Avoid inheriting unevaluated bit sums or thousands of raw animation values.
 - Browser memory is a release constraint: run full-map probes in an isolated
   browser process/container with a hard memory limit, not beside the workspace
@@ -335,3 +335,19 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   not the PPU's window row counter or scanline output. WX=0 fine-scroll and
   WX=166 monochrome quirks, mid-frame writes and fetch stalls are absent.
   Do not claim a hardware graphics test pass from snapshot pixel comparisons.
+
+- APU bus reads apply register masks to raw latches; NR52 low bits derive from
+  DAC/trigger, length and channel-1 sweep state. Power-off clears control latches
+  and status, preserves wave RAM and DMG length counters, and ignores control
+  writes except the four length loads. Word writes retain low/high LD [nn],SP
+  and high/low stack order, after atomic validation. Never treat NR52 as RW RAM.
+- APU frame events follow DIV bit-12 falling edges, including DIV reset. Length
+  clocks at steps 0/2/4/6, sweep at 2/6; keep trigger reloads, extra length clocks,
+  immediate/second sweep overflow and used-negate shutdown. HALT clocks the
+  powered APU; pause/fault freeze it. All 46 fields belong in complete-bank
+  readiness, including the 9-bit wave length and 11-bit sweep shadow.
+- This is APU control, not sound output. Oscillators, envelope output, mixing,
+  wave retrigger corruption and narrow active-wave RAM access windows remain
+  unimplemented. Trap active wave-RAM data/fetch operations atomically instead
+  of fabricating hardware behavior. Boot profile latches match the final chime;
+  sequencer phase zero and zero wave RAM are explicit approximations.

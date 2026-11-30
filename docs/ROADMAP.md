@@ -57,7 +57,7 @@
 5. Complete SM83 control/timing behavior, hardware interrupt sources, timers and DMA, verified against test ROMs.
 6. **Joypad foundation:** FF00 matrix selection, falling-edge interrupts and native toggle controls in continuation modes. Input is retained at batch boundaries; manual copying stays explicit. Sprites, further cartridge banking and game testing remain.
 
-Audio and persistent saves require separate feasibility research. HTML file
+Audible output and persistent saves require separate feasibility research. HTML file
 inputs cannot expose ROM bytes to CSS: local import needs a JS loader or an
 external conversion step. **Shipped:** offline Python conversion plus a native
 HTML upload/download form. Both generate a self-contained HTML/CSS page for
@@ -127,3 +127,23 @@ fresh run used no browser scripts or runtime network requests. The preceding
 unused-bus run reached a 9.72 GiB container peak under a 10 GiB limit without
 OOM; this is not a practical mobile-memory claim. No complete boot, title
 screen or gameplay is verified. A user-supplied game still needs its own check.
+
+
+## APU control milestone (0.35 candidate)
+
+FF10–FF3F now maps the sound control registers, unused register holes and inactive
+wave RAM. CPU reads apply hardware masks. NR52 status derives from DACs, triggers,
+length expiration and channel-1 sweep, including trigger/second overflow and
+clearing a previously used negate bit. Power-off retains DMG length counters and
+wave RAM while clearing control registers. DIV falling edges clock the frame
+sequencer, including while HALTed. Word writes apply their two bytes in order.
+
+This adds no audible output: waveform generators, envelope output and mixing
+remain ahead. Active wave-RAM data and instruction fetches explicitly trap until
+we can implement their access windows/corruption. Frame/register races use the
+existing instruction-boundary timing approximation. The startup profile includes
+the final boot-chime latches with an explicit phase-zero approximation.
+
+The previously recorded fresh Tobu upload stopped at NR52 before this change.
+A fresh APU-enabled upload still needs validation; component tests are not game
+compatibility evidence.

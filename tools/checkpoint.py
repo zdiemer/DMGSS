@@ -1,5 +1,6 @@
 """Reusable native HTML bit banks for explicitly user-clocked CSS checkpoints."""
 from work_memory import pack_initial, seed_property
+from apu import WIDTHS as APU_WIDTHS
 from cpu import machine, tile_css, choose_math
 from portable import storage as pipeline_storage, READER_DEPTH_LIMIT
 
@@ -12,6 +13,7 @@ def counter_rom():
 
 
 def width(name):
+    if name in APU_WIDTHS: return APU_WIDTHS[name]
     if name == 'mbc-bank': return 5
     if name == 'mbc-high': return 2
     if name == 'mbc-mode': return 1
