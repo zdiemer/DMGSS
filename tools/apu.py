@@ -50,15 +50,17 @@ def circuit(equals):
     div_edge=put('apu-div-edge',f'{power} * var(--io-hit65284) * {bit("var(--timer-end)",12)}')
     tick=put('apu-tick',f'max({edge},{div_edge})')
     frame=put('apu-frame-clock',f'mod(var(--apu-frame) + {tick},8)')
-    length_tick=put('apu-length-clock',f'{tick} * (1 - mod(var(--apu-frame),2))')
-    sweep_tick=put('apu-sweep-clock',f'{tick} * {bit("var(--apu-frame)",1)} * (1 - mod(var(--apu-frame),2))')
+    # Count even sequencer steps across the bounded HALT hop. The scheduler
+    # stops at the first step 2/6, so at most one nonlinear sweep is applied.
+    length_tick=put('apu-length-clock',f'round(down,(var(--apu-frame) + {tick} + 1) / 2) - round(down,(var(--apu-frame) + 1) / 2)')
+    sweep_tick=put('apu-sweep-clock',f'round(down,(var(--apu-frame) + {tick} + 1) / 4) - round(down,(var(--apu-frame) + 1) / 4)')
     status={}
     current={f'm{a}':raw(a) for a in STORED}
     current['apu-frame']=frame
     for ch,(_,_,control,_) in enumerate(CHANNELS,1):
         length=put(f'apu-length{ch}-clock',f'max(0,var(--apu-length{ch}) - {length_tick} * {bit(raw(control),6)})')
         current[f'apu-length{ch}']=length
-        status[ch]=put(f'apu-on{ch}-clock',f'{bit(raw(NR52),ch-1)} * (1 - {length_tick} * {bit(raw(control),6)} * (1 - min(1,{length})))')
+        status[ch]=put(f'apu-on{ch}-clock',f'{bit(raw(NR52),ch-1)} * (1 - min(1,{length_tick}) * {bit(raw(control),6)} * (1 - min(1,{length})))')
     pace=put('apu-sweep-pace',f'mod(round(down,{raw(0xFF10)} / 16),8)')
     shift=put('apu-sweep-shift',f'mod({raw(0xFF10)},8)')
     direction=put('apu-sweep-direction',bit(raw(0xFF10),3))

@@ -254,3 +254,19 @@ In a static forty-object scene, four measured loads per variant after warmup
 produced identical screenshots. Median Chromium task time fell from 1.821 to
 1.313 seconds. This is a renderer microbenchmark, not CPU/game throughput or a
 fix for live graphics, heavy page transitions, or practical mobile memory use.
+
+## Longer idle waits with APU control
+
+Automatic and Streaming can count up to four APU frame edges in one sleeping
+step, stopping at the first frequency-sweep clock. Length counters and status
+retain the result of each intervening clock. Timer, serial, DMA, input and LCD
+interrupt boundaries still take precedence. The maximum idle interval grows
+from 8,192 to 32,768 T-cycles; normal CPU instructions are unchanged. This
+reduces idle stages within the existing timing model, not CPU instruction work,
+and adds neither audible output nor verified gameplay performance.
+
+A synthetic 64-VBlank wait loop produced identical final values for all 12,695
+fields in four baseline/candidate Chromium runs in ABBA order. Median browser
+task time was 58.31 seconds before and 36.04 seconds after (38.2% lower).
+Each run used a fresh browser. This small HALT-heavy benchmark does not establish
+commercial-game throughput or reduce the full-memory cost of browser pages.
