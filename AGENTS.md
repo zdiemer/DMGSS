@@ -142,6 +142,9 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Individual lab cases passed under 4 GiB, but Chromium exceeded that cap when
   opening dense ROMs after the Manual palette lab; the sequence passed under
   6 GiB with a 5.60 GiB peak. Check OOM counters as well as assertions.
+  The Manual High RAM-to-joypad sequence later exceeded 6 GiB in WebKit;
+  it passed under a 10 GiB cap with a 6.19 GiB peak. Preserve this transition
+  evidence separately from isolated-page passes and actual iOS coverage.
   Keep document regression budgets and converter tmpfs/worker headroom; those budgets are tests, not upload limits.
 - Keep optional CSS if() RAM reads behind feature detection and the math
   fallback testable. Writes use page queries and 256 local typed result slots

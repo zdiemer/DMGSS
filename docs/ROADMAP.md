@@ -110,3 +110,10 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   a playable-game result.
 - Run independent hardware tests plus the selected game's boot, menus and input.
   Record remaining timing/audio/save limitations explicitly.
+
+The full-memory Manual High RAM-to-joypad page sequence exceeded a 6 GiB
+container limit in Linux WebKit. The same sequence passed under a 10 GiB cap,
+peaking at 6.19 GiB; desktop and mobile Chromium passed below 3.2 GiB. These are
+isolated browser measurements, not real-device iOS certification. Reusing a
+verified copy-selector observation removes a redundant read per saved bit;
+every native bit save, decrement and source-immutability assertion remains.

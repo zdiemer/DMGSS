@@ -20,6 +20,10 @@ PPU and game compatibility remain ahead.
 [Try Background](https://dmgss.zachd.duckdns.org/automatic/background/): a ROM draws and scrolls a 160×144 background from VRAM; pause to inspect it. Both tile maps, signed tile data and BGP are supported. This shows committed memory; window, sprites and scanline effects remain ahead. The converter offers this view with `--display background`.
 See [the roadmap](docs/ROADMAP.md) for supported behavior and remaining work.
 
+Browser memory remains a practical limit: consecutive full-memory Manual pages
+exceeded 6 GiB in Linux WebKit. Passing desktop tests does not establish
+real-device mobile compatibility.
+
 ## Development
 
 - Python 3.11+ and Node.js 22+ for build/test tooling.
