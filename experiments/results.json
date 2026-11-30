@@ -1,0 +1,205 @@
+{
+  "validated_at": "2026-11-30T06:48:46.925407+00:00",
+  "base_commit": "4ec6e313da45c6925dbae575005ac99c1c41f992",
+  "scope": "Research fixture only. Production source unchanged. Mobile touch viewport 390x844; not real-device iOS certification. Each fixture uses a fresh browser; no production page-transition capacity claim.",
+  "source_hashes": {
+    "experiments/anchor_memory.py": "ea8d791613e3380bd7b0db1ebcce7d2c6a79ccaf34ed82e2990d01c11a956502",
+    "experiments/anchor_memory_probe.cjs": "4fbb8969be1468bf1b839f77e0cf176d8c343420b097d9211014a4ed2168d560"
+  },
+  "matrix": {
+    "passed": true,
+    "cases": 16,
+    "state_checks": 510888,
+    "peak_bytes": 6666936320,
+    "oom": 0,
+    "manifest_sha256": "82ae3396de0abb755b4a6208d6fdc0f4cd56e3d74628a78c510495d2bac51098",
+    "fixture_hashes": {
+      "forwarding-reference.html": "688fa8516a592979552cfeead541cb2c382b536b7d24815ffc7c712e5a00c09d",
+      "forwarding-anchor.html": "29a9dd7093fb4e58e32f608a6e6d904ad832825e23d52fe303f1c8d92ade3108",
+      "word-page-reference.html": "b26e6980987ccf0709f4295aeaeb6b0d2e58b1d9d3c0e1a89c69ca9c9acd3f43",
+      "word-page-anchor.html": "dd7a1bb40bc7c35ded41939e85ef1186841e4cd5e9c30edbaa301a53847d2ea5",
+      "echo-wrap-reference.html": "69514cfa28c23a239dbfef7eaa1266f5196e01c6ab284bbdd645dc5e89777f5c",
+      "echo-wrap-anchor.html": "1404ae36bec1d82799d27aeecbb9ec94ad206e125e844e64261805f1f11e331f",
+      "vram-cb-reference.html": "ed03cb22766634129a7f8487b4e0705c2e67615e422d6c2160fdab67ffdf1e40",
+      "vram-cb-anchor.html": "5c4eac14cd3c9e3af2f6b608a5780d321cb02270599b555a082b9f093132bd6d",
+      "atomic-trap-reference.html": "4a87f04af6dde2da02eedb75e4dcc42475bb8d0f8c185d1a39ca520ef530f5ca",
+      "atomic-trap-anchor.html": "46d9c8d767556129285b5937c9da92a915e4625adfbcd464b4c6736f1c89e2d0",
+      "ram-fetch-reference.html": "96ae3f97d258df6d4db0a536dea41614a76ff213cc109f902e49aa89d2dd2677",
+      "ram-fetch-anchor.html": "a621595bd77968df3416f8577fa538a1d61a9f91988cdd076466195d2d726117",
+      "cart-bank-reference.html": "6bcbf92d5ec52aaeef0c2d32f8f5a1a11b9fd8eece753f255e468a09bdcd96a4",
+      "cart-bank-anchor.html": "aaa85e7ac017c27a48d6409578c39bef2201637c4d8ecca33d0b029e58c46692",
+      "dma-retained-reference.html": "e571b6e375e74822af237d2fcda97f135de87c026147293b29a2501a4e4a47fe",
+      "dma-retained-anchor.html": "59e0d02e16abb0ca9d1c239c57fb5aed01a4ac3678a79c671cfbac327245e244",
+      "probe.cjs": "4fbb8969be1468bf1b839f77e0cf176d8c343420b097d9211014a4ed2168d560"
+    },
+    "scope": "Experimental CPU data reads and write forwarding; full production RAM/fetch/DMA retained. Not Automatic storage or game acceptance.",
+    "results": [
+      {
+        "engine": "chromium",
+        "case": "forwarding",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "word-page",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "echo-wrap",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "vram-cb",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "atomic-trap",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "ram-fetch",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "cart-bank",
+        "stateChecks": 74949,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "chromium",
+        "case": "dma-retained",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "forwarding",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "word-page",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "echo-wrap",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "vram-cb",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "atomic-trap",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "ram-fetch",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "cart-bank",
+        "stateChecks": 74949,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "case": "dma-retained",
+        "stateChecks": 25785,
+        "stageChecks": 936,
+        "failures": [],
+        "variant": "anchor",
+        "passed": true
+      }
+    ]
+  },
+  "licensed_checkpoint": {
+    "passed": true,
+    "fields_each": 12695,
+    "results": [
+      {
+        "engine": "chromium",
+        "retired": 19,
+        "pc": 13509,
+        "ticks": 28543
+      },
+      {
+        "engine": "webkit",
+        "retired": 19,
+        "pc": 13509,
+        "ticks": 28543
+      }
+    ],
+    "peak_bytes": 3091853312,
+    "oom": 0,
+    "manifest_sha256": "140ea767026b1a4b1cbebe020a431ba2931b1d19b2fbaab7d7affab0fb06678d",
+    "scope": "Bounded CSS data-bus comparison from accepted licensed-game checkpoint; not fresh boot, performance or gameplay evidence. Canonical checkpoint is unchanged."
+  }
+}
