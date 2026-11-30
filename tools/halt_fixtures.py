@@ -21,7 +21,7 @@ def cases():
             'halted':1, 'm65408':0, **initial}, cycles=cycles,
             expect={'ticks':0, 'tcycles':0, 'fault':0, **(expect or {})},
             run=run, reference=reference))
-    add('lcd-mode2', seed(), 80, {'lcd-dot':80, 'm65345':131})
+    add('lcd-mode2', seed(control=64), 80, {'lcd-dot':80, 'm65345':195})
     add('lcd-mode3', seed(dot=100, mode=3, control=8), 152,
         {'lcd-dot':252, 'lcd-stat':1, 'm65295':226})
     add('lcd-hblank', seed(dot=300, mode=0, control=32), 156,
@@ -38,7 +38,41 @@ def cases():
         {'lcd-line':1, 'lcd-stat':1, 'm65295':224})
     add('stat-unlatched-seed', seed(dot=300, mode=0, control=8), 4,
         {'lcd-dot':304, 'm65295':226})
-    add('unaligned-lcd', seed(dot=77), 4, {'lcd-dot':81, 'm65345':131})
+    add('unaligned-lcd', seed(dot=77, control=64), 4, {'lcd-dot':81, 'm65345':195})
+    # Literal long-hop oracles, plus <=512-T differential cases that fit the
+    # browser DOM limit. 456 dots/line, 154 lines/frame, VBlank starts at 144.
+    # No test-side CPU or peripheral execution computes these expected states.
+    add('stat-off-visible', seed(), 8192,
+        {'lcd-line':17, 'lcd-dot':440, 'm65348':17, 'm65345':128,
+         'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
+    add('stat-off-mode3-endpoint', seed(dot=100, mode=3), 8192,
+        {'lcd-line':18, 'lcd-dot':84, 'm65348':18, 'm65345':131,
+         'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
+    add('stat-off-long-vblank', seed(line=130), 6384,
+        {'lcd-line':144, 'lcd-dot':0, 'm65348':144, 'm65345':129,
+         'm65295':225, 'm65284':24, 'div-low':240, 'clocked':1}, reference=False)
+    add('stat-off-two-lines', seed(line=142, dot=400, mode=0), 512,
+        {'lcd-line':144, 'lcd-dot':0, 'm65348':144, 'm65345':129, 'm65295':225})
+    add('stat-off-frame-wrap', seed(line=153, mode=1), 8192,
+        {'lcd-line':16, 'lcd-dot':440, 'm65348':16, 'm65345':128,
+         'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
+    add('stat-off-no-vblank-retrigger', seed(line=144, mode=1), 8192,
+        {'lcd-line':7, 'lcd-dot':440, 'm65348':7, 'm65345':128,
+         'm65284':32, 'div-low':0, 'clocked':1}, reference=False)
+    add('stat-off-wrap-apu', seed(line=153, dot=400, mode=1,
+        m65318=128, m65284=30), 512,
+        {'lcd-line':1, 'lcd-dot':0, 'm65348':1, 'm65345':130,
+         'm65295':224, 'apu-frame':1})
+    add('stat-off-unaligned-vblank', seed(line=143, dot=455, mode=0), 4,
+        {'lcd-line':144, 'lcd-dot':3, 'm65348':144, 'm65345':129, 'm65295':225})
+    add('stat-off-vblank-apu', seed(line=143, dot=400, mode=0,
+        m65318=128, m65284=31, **{'div-low':200}), 56,
+        {'lcd-line':144, 'lcd-dot':0, 'm65348':144, 'm65345':129,
+         'm65295':225, 'apu-frame':1})
+    add('stat-off-ly153-endpoint', seed(line=152, dot=4, mode=1,
+        lyc=0, m65282=255, m65281=165, **{'serial-phase':56}), 456,
+        {'lcd-line':153, 'lcd-dot':4, 'm65348':0, 'm65345':133,
+         'm65295':224, 'serial-phase':0, 'serial-bits':1, 'm65281':75, 'serial-tx':1})
     for select, phase, cycles in [(0,768,256),(1,0,16),(2,0,64),(3,0,256)]:
         add(f'timer-{select}', {'m65287':252+select, 'm65284':phase//256,
             'div-low':phase%256, 'm65285':23}, cycles, {'m65285':24})

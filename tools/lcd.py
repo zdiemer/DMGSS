@@ -44,7 +44,12 @@ def circuit(equals, halt_batching=False):
         expr[f'lcd-line{i}'] = f'calc(mod(var(--lcd-line{prev}) + round(down,var(--lcd-elapsed{i}) / 456),154))'
         sample(str(i), 'var(--lcd-live)', 'var(--lcd-control)', f'var(--m{LYC})')
         expr[f'lcd-request{i}'] = f'calc(max(var(--lcd-request{prev}),var(--timer-go{i}) * var(--lcd-signal{i}) * (1 - var(--lcd-signal{prev}))))'
-        expr[f'lcd-vblank{i}'] = f'calc(max(var(--lcd-vblank{prev}),var(--timer-go{i}) * var(--lcd-live) * ({equals(f"lcd-line{prev}",143)}) * ({equals(f"lcd-line{i}",144)})))'
+        # Count VBlank entries crossed by this lane, including multi-line HALT
+        # hops. A frame wrap alone is not a new VBlank. The strict left endpoint
+        # avoids requesting it twice when starting exactly at line 144 / dot 0.
+        phase = f'(456 * var(--lcd-line{prev}) + var(--lcd-dot{prev}) - 65664)'
+        crossed = f'(round(down,({phase} + var(--timer-quantum)) / 70224) - round(down,{phase} / 70224))'
+        expr[f'lcd-vblank{i}'] = f'calc(max(var(--lcd-vblank{prev}),var(--timer-go{i}) * var(--lcd-live) * {crossed}))'
 
     for addr in (LCDC, STAT, LYC):
         expr[f'io-hit{addr}'] = f'calc(var(--enabled) * var(--writing) * (({equals("address",addr)}) + var(--word) * ({equals("address2",addr)})))'

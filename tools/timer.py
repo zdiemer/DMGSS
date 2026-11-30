@@ -24,8 +24,10 @@ def circuit(choose, equals, halt_batching=False):
     }
     if halt_batching:
         # Inactive sources impose no bound below a complete APU frame period.
-        # Stop at every event, even if its interrupt is disabled: subsequent
-        # events must observe updated peripheral state. Pending IE&IF already
+        # Stop at every stateful event, even if its interrupt is disabled.
+        # With all STAT sources off, intermediate LCD modes have no side effects
+        # in this timing-only model; the next LCD event is VBlank entry.
+        # Scanline rendering would need its own bound here. Pending IE&IF already
         # clears sleeping; a fresh input edge must first get its ordinary sample.
         expr.update({
             'halt-timer': 'calc(8192 + var(--timer-on) * (var(--timer-period) - mod(var(--timer-phase),var(--timer-period)) - 8192))',
@@ -36,7 +38,10 @@ def circuit(choose, equals, halt_batching=False):
             'halt-before252': 'calc(var(--halt-visible) * max(0,min(1,252 - var(--lcd-dot))))',
             'halt-ly153': f'calc(({equals("lcd-line",153)}) * max(0,min(1,4 - var(--lcd-dot))))',
             'halt-lcd-boundary': 'calc(min(456 - var(--lcd-dot),80 - var(--lcd-dot) + 456 * (1 - var(--halt-before80)),252 - var(--lcd-dot) + 456 * (1 - var(--halt-before252)),4 - var(--lcd-dot) + 456 * (1 - var(--halt-ly153))))',
-            'halt-lcd': 'calc(8192 + var(--lcd-live) * (var(--halt-lcd-boundary) - 8192))',
+            'halt-lcd-stat': 'calc(min(1,var(--lcd-control)))',
+            # Strictly NEXT entry, including when already at line 144 / dot 0.
+            'halt-vblank': 'calc(70224 - mod(456 * var(--lcd-line) + var(--lcd-dot) - 65664,70224))',
+            'halt-lcd': 'calc(8192 + var(--lcd-live) * (var(--halt-lcd-stat) * var(--halt-lcd-boundary) + (1 - var(--halt-lcd-stat)) * var(--halt-vblank) - 8192))',
             'halt-sample': 'calc(max(var(--timer-reload),var(--dma-live),min(1,abs(var(--joypad-current) - var(--joypad-lines))),var(--lcd-live) * abs(var(--lcd-signal-start) - var(--lcd-stat))))',
             # Round UP to the first existing M-cycle sample of the event. This
             # also preserves the prior behavior of unaligned fixture phases.

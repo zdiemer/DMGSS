@@ -1,6 +1,6 @@
 image:
   repository: registry.zachd.duckdns.org/zdiemer/dmgss
-  tag: "0.40.1"
+  tag: "0.41.1"
   pullPolicy: IfNotPresent
 replicaCount: 2
 service:
