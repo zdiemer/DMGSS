@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 PIN = '31510e12eea6286d36eea060a6adde755e1067aa'
-NAMES = ('rom_512kb', 'rom_1Mb', 'rom_2Mb', 'rom_4Mb', 'rom_8Mb', 'rom_16Mb')
+NAMES = ('rom_512kb', 'rom_1Mb', 'rom_2Mb', 'rom_4Mb', 'rom_8Mb', 'rom_16Mb', 'ram_64kb', 'ram_256kb', 'bits_ramg')
 
 
 def main():

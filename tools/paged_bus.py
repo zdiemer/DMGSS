@@ -41,7 +41,8 @@ class PagedBus:
             logical = 'var(--next-pc)' if not offset else f'mod(var(--next-pc) - var(--next-halt-bug) + {offset},65536)'
             canonical = f'({logical}) - 8192 * max(0,min(1,({logical}) - 57343,65024 - ({logical})))'
             page_property = f'paged-ram-{key}-page'
-            self.fetch_seeds.append(f'--{page_property}:calc(round(down,({canonical}) / 256));')
+            ram_address = self.rom.ram_physical(canonical, 'next-')
+            self.fetch_seeds.append(f'--{page_property}:calc(round(down,({ram_address}) / 256));')
             physical_next = self.physical(canonical, 'var(--next-mbc-bank)',
                                           'var(--next-mbc-high)', 'var(--next-mbc-mode)')
             self.fetch_seeds.append(f'--{prefix}-page:calc(round(down,({physical_next}) / 256));')

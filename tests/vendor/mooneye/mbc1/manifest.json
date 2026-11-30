@@ -6,6 +6,9 @@
     "emulator-only/mbc1/rom_2Mb.s": "331fa4306bb04635fb2c3aafcd5f6fa3ef1f170e817dd6fb42a017a7327841f6",
     "emulator-only/mbc1/rom_4Mb.s": "e3f14da2b1ca3c84772f576fbdfb29981569e5dd67a5316b1520588cc9031f0c",
     "emulator-only/mbc1/rom_8Mb.s": "c9d4e740bc6e799fd50fbebdecaa066a9d721257529e10edf542120a1966ba9a",
-    "emulator-only/mbc1/rom_16Mb.s": "c8381022e184471eadfe5bae6015aabb087224af0e7172a14d5cb98fcbf264b2"
+    "emulator-only/mbc1/rom_16Mb.s": "c8381022e184471eadfe5bae6015aabb087224af0e7172a14d5cb98fcbf264b2",
+    "emulator-only/mbc1/ram_64kb.s": "6fac39b4cea41dd9a52757833b94df50f09903a43f4b69be95c639fe9c5c649c",
+    "emulator-only/mbc1/ram_256kb.s": "a07c4796d45545aa1fc3eee44338732643e657e8085cc118aba702db5618da9f",
+    "emulator-only/mbc1/bits_ramg.s": "ef44b50df2287acf639142f13f186011de31771f1c81da1aba680dfff3a6bce0"
   }
 }

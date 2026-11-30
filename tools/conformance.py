@@ -177,9 +177,8 @@ def build(out, phased=True):
                             'input-address2':(case['initial']['pc']+2)%65536 if 'upper' in case else -1,
                             'input-opcode':case['opcode'], 'input-byte':case['byte'], 'input-upper':case.get('upper',0)}
                     inline = ''.join(f'--{k}:{v};' for k,v in seed.items())
-                    data_open = '<div class="pipeline-data">' if phased else ''
-                    data_close = '</div>' if phased else ''
-                    html.append(f'<section class="pipeline-seed" style="{inline}"><div class="pipeline-read">{data_open}<div class="pipeline-execute"><div class="pipeline-read result" data-index="{index}">case {index}</div></div>{data_close}</div></section>')
+                    data_class = ' pipeline-data' if phased else ''
+                    html.append(f'<section class="pipeline-seed" style="{inline}"><div class="pipeline-read"><div class="pipeline-execute{data_class}"><div class="pipeline-read result" data-index="{index}">case {index}</div></div></div></section>')
                 html.append('</body></html>')
                 (root / f'{source}-{offset//CHUNK}.html').write_text(''.join(html))
     return datasets

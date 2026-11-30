@@ -24,7 +24,7 @@ MODES = {'portable': 'Compatible · 128 instructions', 'automatic': 'Automatic c
 CAVEAT = ('Conversion uses Python outside the browser. The generated page executes CPU and memory '
           'transitions in HTML/CSS only: no JavaScript, WebAssembly, server emulation or precomputed trace.')
 LIMITS = ('Experimental CPU and peripheral timing: 243 unprefixed and 256 CB-prefixed instructions, 8 KiB RAM C000–DFFF (C000–DDFF mirrored at E000–FDFF), HRAM FF80–FFFE, 160-byte OAM FE00–FE9F and 8 KiB VRAM 8000–9FFF (optional 160×144 background memory view). '
-          'Instruction durations, software interrupts and DIV/TIMA/TMA/TAC timer interrupts and disconnected SB/SC serial transfers are supported; LCDC/STAT/LY/LYC, VBlank and STAT interrupts use fixed-duration scanlines. BGP (FF47) stores the four background shade mappings; the views apply them in CSS. OBP0/OBP1 (FF48–FF49) retain sprite palettes; sprite rendering and OAM DMA are not implemented yet. OAM is currently accessible regardless of LCD mode. SCX/SCY and both background maps are supported. Automatic and Streaming users pause to inspect the background. No boot ROM, scanline pixel capture, window, sprites, cable peer or audio. JOYP selection and press interrupts are supported; continuation modes sample native toggle buttons at completed batch boundaries, while Compatible mode has no live controls. ROM-only MBC1 banking supports 32 KiB–2 MiB, including upper-bank selection and mode 1. MBC1M wiring and cartridge RAM are unsupported. Bus timing and serial clock phase are approximate. A serial byte needs multiple batches; the monitor keeps the last 16 completed bytes. '
+          'Instruction durations, software interrupts and DIV/TIMA/TMA/TAC timer interrupts and disconnected SB/SC serial transfers are supported; LCDC/STAT/LY/LYC, VBlank and STAT interrupts use fixed-duration scanlines. BGP (FF47) stores the four background shade mappings; the views apply them in CSS. OBP0/OBP1 (FF48–FF49) retain sprite palettes; sprite rendering and OAM DMA are not implemented yet. OAM is currently accessible regardless of LCD mode. SCX/SCY and both background maps are supported. Automatic and Streaming users pause to inspect the background. No boot ROM, scanline pixel capture, window, sprites, cable peer or audio. JOYP selection and press interrupts are supported; continuation modes sample native toggle buttons at completed batch boundaries, while Compatible mode has no live controls. MBC1 banking supports 32 KiB–2 MiB and 8/32 KiB cartridge RAM, including upper-bank selection and mode 1. ROMs above 512 KiB allow only 8 KiB RAM. Battery saves last only in this page: reset or closing it loses them. Disabled cartridge RAM reads FF (an open-bus approximation); writes are ignored. MBC1M wiring is unsupported. Bus timing and serial clock phase are approximate. A serial byte needs multiple batches; the monitor keeps the last 16 completed bytes. '
           'Unsupported instructions and unmapped accesses trap. Import does not imply game compatibility.')
 
 
@@ -35,14 +35,20 @@ class ConversionError(ValueError):
 def validate_header(header, length):
     if length < 0x150 or len(header) < 0x150:
         raise ConversionError('Game Boy image is missing its cartridge header.')
-    if header[0x147] not in (0, 1) or header[0x149] != 0:
-        raise ConversionError('Only ROM ONLY (type 00) or MBC1 without RAM (type 01, RAM size 00) are supported.')
+    if header[0x147] not in (0, 1, 2, 3):
+        raise ConversionError('Only ROM ONLY (type 00) and MBC1 (types 01–03) are supported.')
+    if header[0x147] in (0, 1) and header[0x149] != 0:
+        raise ConversionError('This cartridge type must declare no external RAM.')
+    if header[0x147] in (2, 3) and header[0x149] not in (2, 3):
+        raise ConversionError('MBC1 RAM cartridges must declare 8 or 32 KiB of external RAM.')
     if header[0x148] not in range(7):
         raise ConversionError('This ROM size is not supported by MBC1 (32 KiB–2 MiB). This is a hardware limitation, not an upload limit.')
     if length != 32768 << header[0x148]:
         raise ConversionError('ROM length must match its cartridge header.')
     if header[0x147] == 0 and header[0x148] != 0:
         raise ConversionError('ROM ONLY cartridges must be 32 KiB; larger images require MBC1.')
+    if header[0x148] >= 5 and header[0x149] == 3:
+        raise ConversionError('MBC1 wiring at 1/2 MiB ROM supports only 8 KiB cartridge RAM.')
     if header[0x143] & 0xC0 == 0xC0:
         raise ConversionError('Game Boy Color-only cartridges are not supported.')
 
@@ -103,11 +109,11 @@ def load_rom(data, format):
         validate_header(data[:0x150], len(data))
         # MBC1M uses different address wiring. Conservatively reject its usual
         # repeated-header signature rather than silently using ordinary MBC1.
-        if data[0x147] == 1 and len(data) == 1048576:
+        if data[0x147] in (1, 2, 3) and len(data) == 1048576:
             logo = data[0x104:0x134]
             if any(logo) and logo == data[0x40104:0x40134]:
                 raise ConversionError('This appears to be an MBC1M multicart; its alternate address wiring is not implemented yet.')
-        rom = ROM(data, 0, mbc1=data[0x147] == 1)
+        rom = ROM(data, 0, mbc1=data[0x147] in (1, 2, 3), ram_size={2:8192,3:32768}.get(data[0x149],0))
     else:
         raise ConversionError('Choose Game Boy ROM or raw test program.')
     return rom

@@ -309,6 +309,8 @@ if __name__ == '__main__':
             elif mode=='checkpoint':build_checkpoint(code,out,initial=initial)
             else:build_automatic(code,out,initial=initial,streaming=mode=='streaming')
         oam_fixtures.build(ROOT / 'dist/tests/oam',build_oam_mode)
+        import cartram_fixtures
+        cartram_fixtures.build(ROOT / 'dist/tests/cartram',build_oam_mode)
         import joypad_fixtures
         joypad_out=ROOT / 'dist/tests/joypad'
         joypad_fixtures.build(joypad_out)

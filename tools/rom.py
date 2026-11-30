@@ -1,12 +1,15 @@
 """ROM address lookup generation. Bytes are encoded, never executed here."""
 from collections import Counter
+from work_memory import CART_START
 
 DIRECT_LIMIT = 1024
 
 
 class ROM:
-    def __init__(self, data, base=0x100, compact=True, mbc1=False):
+    def __init__(self, data, base=0x100, compact=True, mbc1=False, ram_size=0):
         self.mbc1 = mbc1
+        self.ram_size = ram_size
+        self.ram_words = range(CART_START, CART_START + ram_size, 2)
         self.compact = compact
         self.data = bytes(data)
         self.base = base
@@ -30,6 +33,15 @@ class ROM:
         upper = f'32 * ({high}) * (({switched}) + (1 - ({switched})) * ({mode}))' if banks > 32 else '0'
         bank = f'mod(({switched}) * max(1,{low}) + ({upper}),{banks})'
         return f'mod(({address}),16384) + ({bank}) * 16384'
+
+    def ram_contains(self, address):
+        return f'max(0,min(1,({address}) - 40959,49152 - ({address})))' if self.ram_size else '0'
+
+    def ram_physical(self, address, state=''):
+        if not self.ram_size:
+            return address
+        bank = f'var(--{state}mbc-high) * var(--{state}mbc-mode)' if self.ram_size == 32768 else '0'
+        return f'({address}) + ({self.ram_contains(address)}) * ({CART_START - 0xA000} + 8192 * ({bank}))'
 
     def paged_lookup(self, key, choose):
         """Pure byte encoding: 256-byte pages, with exact 16-bit packed pairs.
@@ -66,9 +78,10 @@ class ROM:
 
     def readable(self, key, choose, addresses):
         ram = {address: 1 for address in addresses}
-        if not self.compact:
+        if not self.compact and not self.mbc1:
             return choose(key, {**{address: 1 for address in self.exceptions}, **ram}, 0)
-        return f'calc({self.contains(key)} + ({choose(key, ram, 0)}))'
+        cart = f' + ({self.ram_contains(f"var(--{key})")})' if self.ram_size else ''
+        return f'calc({self.contains(key)} + ({choose(key, ram, 0)}){cart})'
 
     def lookup(self, key, choose, extra=None, valid=None):
         if self.mbc1:

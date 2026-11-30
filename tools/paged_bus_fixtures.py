@@ -65,10 +65,10 @@ def build(out):
         rows = []
         for case in cases():
             initial = ''.join(f'--{seed_property(k)}:{v};' for k,v in pack_initial(case['initial']).items())
-            stages = '<div class="pipeline-read"><div class="pipeline-data"><div class="pipeline-execute">' * case['steps']
+            stages = '<div class="pipeline-read"><div class="pipeline-execute pipeline-data">' * case['steps']
             rows.append(f'<section class="pipeline-seed case" style="{initial}">{stages}'
                         f'<div class="pipeline-read result" id="{case["name"]}"></div>'
-                        + '</div></div></div>' * case['steps'] + '</section>')
+                        + '</div></div>' * case['steps'] + '</section>')
         (out/f'{decoder}.css').write_text(css)
         (out/f'{decoder}.html').write_text('<!doctype html><meta charset="utf-8">'
             f'<link rel="stylesheet" href="{decoder}.css"><label for="power">Run</label>'

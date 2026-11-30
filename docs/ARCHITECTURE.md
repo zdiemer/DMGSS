@@ -935,3 +935,48 @@ slots: they occupy disjoint elements, and the typed slots do not inherit. This
 saves 512 global property registrations without changing retained state.
 These changes do not add cartridge RAM, expand accepted mapper types,
 or establish game compatibility.
+
+## MBC1 cartridge RAM (0.32.0)
+
+Types 02/03 declare 8 or 32 KiB RAM. The larger RAM wiring is accepted only
+with ROM at most 512 KiB; 1/2 MiB ROM boards dedicate the upper address lines
+to ROM and retain a single 8 KiB RAM bank. Type 01 still allocates no RAM.
+All cartridge bytes are ordinary CSS state. Physical storage uses 16-bit
+`cram65536` through `cram98302` words, outside the logical 16-bit CPU address
+space so it cannot alias WRAM or VRAM. Each bus lane translates A000–BFFF
+independently. Mode 0 selects bank 0; mode 1 selects the upper register only
+on 32 KiB RAM. An 8 KiB chip always uses bank 0.
+
+Writes anywhere in 0000–1FFF retain an enable bit: low nibble A enables,
+anything else disables. Disabled reads return FF and writes retire without
+changing RAM. FF is a deterministic approximation of open bus, not electrical
+bus emulation. Word transfers preserve the existing atomic validation and
+final-write priority. Both lanes use old mapper state; subsequent fetch pages
+use committed state, including instructions executing from cartridge RAM.
+
+The enable bit and every physical RAM word participate in the same retained
+banks as CPU state. Automatic/Streaming use persistent scroll cells; Manual
+uses native bit inputs. RAM is allocated only for cartridges that declare it.
+Reader groups expand with state size to keep all 128 stages below the browser's
+512-element nesting limit. With 8 KiB cartridge RAM, generated Automatic has
+25,001 cells and Manual has 199,399 bits per bank (398,808 inputs with controls).
+At 32 KiB these become 49,577 cells and 396,007 bits per bank (792,024 inputs).
+These are large documents; physical browser/server resources still constrain
+execution despite having no fixed upload-byte cap.
+
+Battery-backed type 03 currently has exactly the same lifetime as type 02:
+RAM lasts only in the page. Reset or closing it loses the save. Conversion does
+not import saves, persist ROMs, or calculate initial RAM from game instructions.
+
+For this larger map, the data and execute classes share one element after each
+decode element. The dependency closure still separates address/clock validation
+from data-dependent results. The complete batch therefore uses 256 CPU elements
+rather than 384, freeing ancestor depth for narrower storage readers. Automatic
+readers reuse the CPU's non-inheriting typed write slots for source/inactive
+words on separate elements. No state or instruction is removed.
+
+Complete-bank readiness is materialized in groups of 128 comparisons before
+combining group results. Chromium discarded the former roughly 4 MB single
+declaration for 32 KiB RAM, leaving readiness at zero. Each complete group now
+evaluates to one; its typed slot defaults to zero so rejected expressions cannot
+commit an incomplete bank. RAM activation flags remain part of every comparison.

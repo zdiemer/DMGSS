@@ -1,7 +1,7 @@
 """Reusable native HTML bit banks for explicitly user-clocked CSS checkpoints."""
 from work_memory import pack_initial, seed_property
 from cpu import machine, tile_css, choose_math
-from portable import storage as pipeline_storage
+from portable import storage as pipeline_storage, READER_DEPTH_LIMIT
 
 WIDTHS = {'joypad-lines': 4, 'lcd-dot': 9, 'lcd-stat': 1, 'pc': 16, 'sp': 16, 'halted': 1, 'fault': 1, 'ticks': 16, 'tcycles': 16, 'ime': 1, 'ime-delay': 1, 'halt-bug': 1, 'timer-reload': 1, 'clocked': 1, 'serial-phase': 9, 'serial-bits': 3, 'serial-count': 16, 'serial-length': 5}
 
@@ -15,7 +15,8 @@ def width(name):
     if name == 'mbc-bank': return 5
     if name == 'mbc-high': return 2
     if name == 'mbc-mode': return 1
-    return 16 if name.startswith(('wram','vram')) else WIDTHS.get(name,8)
+    if name == 'mbc-ram-enabled': return 1
+    return 16 if name.startswith(('wram','vram','cram')) else WIDTHS.get(name,8)
 
 
 def local_word(index):
@@ -36,9 +37,16 @@ def generate(rom, initial=None):
     rules = [css,tile_css(arithmetic=True)]
     names = list(states)
     positions = {name:i for i,name in enumerate(names)}
-    # Bound sibling selector walks while retaining the three-stage CPU below
+    # Bound sibling selector walks while retaining the two-stage CPU below
     # the browser's 512-element nesting limit.
-    groups = [names[i:i+128] for i in range(0,len(names),128)]
+    reader_words, diff_words = 128, 512
+    ceiling = lambda size: (len(names) + size - 1) // size
+    while ceiling(reader_words) + 2 * ceiling(diff_words) > READER_DEPTH_LIMIT:
+        if ceiling(reader_words) >= 2 * ceiling(diff_words):
+            reader_words *= 2
+        else:
+            diff_words *= 2
+    groups = [names[i:i+reader_words] for i in range(0,len(names),reader_words)]
     bits = [(name,bit,(states[name][0] >> bit)&1) for name in states for bit in range(width(name))]
     count = len(bits)
     base, offset = {},0
@@ -51,8 +59,8 @@ def generate(rom, initial=None):
     rules.append('#commit:checked ~ .clock,#commit:checked ~ .clock .checkpoint-select {--bank-phase:1} .checkpoint-reader,.checkpoint-seed {display:contents} .copy-page {display:none}')
     # Unregistered raw bits are reset locally. Only active-bank bits affect
     # source readers; inactive-bank bits update the UI without touching CPU state.
-    rules.append('.checkpoint-reader {' + ''.join(f'--bit-{i}:0;' for i in range(2048)) + '}')
-    rules.append('.checkpoint-diff-execute {' + ''.join(f'--diff-bit-{i}:0;' for i in range(8192)) + '}')
+    rules.append('.checkpoint-reader {' + ''.join(f'--bit-{i}:0;' for i in range(reader_words * 16)) + '}')
+    rules.append('.checkpoint-diff-execute {' + ''.join(f'--diff-bit-{i}:0;' for i in range(diff_words * 16)) + '}')
     rules.append('.checkpoint-bit {display:none} .checkpoint-bit:target {display:block}')
     opening=[]
     # Keep a unique reader class per group: a shared class makes every reader
@@ -72,8 +80,8 @@ def generate(rom, initial=None):
                     checked=' checked' if bits[i][2] else ''
                     opening.append(f'<input class="sr-only checkpoint-bit" type=checkbox id={ident} tabindex=-1 autocomplete=off{checked}>')
                     read_rules[bank].append(f'#{ident}:checked ~ .checkpoint-reader-{g} {{--bit-{local}:1}}')
-                    diff_group=positions[name]//512
-                    diff_local=i-base[names[diff_group*512]]
+                    diff_group=positions[name]//diff_words
+                    diff_local=i-base[names[diff_group*diff_words]]
                     diff_rules[1-bank].append(f'#{ident}:checked ~ .checkpoint-reader-{g} .checkpoint-diff-execute-{diff_group} {{--diff-bit-{diff_local}:1}}')
                     diff_terms.append(f'var(--diff-bit-{diff_local}) * {1<<bit}')
                     terms.append(f'var(--bit-{local}) * {1<<bit}');local+=1
@@ -89,8 +97,8 @@ def generate(rom, initial=None):
     # source alias per word needlessly survives through the pipeline and UI.
     # Fold the UI comparison in small stages. Reuse local helper names rather
     # than registering a distinct global property for every RAM bit or word.
-    diff_groups = [names[i:i+512] for i in range(0,len(names),512)]
-    for i in range(512):
+    diff_groups = [names[i:i+diff_words] for i in range(0,len(names),diff_words)]
+    for i in range(diff_words):
         if i >= 256:
             rules.append(f'@property --{local_word(i)} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
         rules.append(f'@property --diff-mask-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
