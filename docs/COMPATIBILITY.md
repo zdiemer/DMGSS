@@ -310,7 +310,7 @@ unmapped-memory fixtures move to FE00 or the FDFF/FE00 boundary.
 
 Full-map documents are much larger. Worst-case converter budgets are 16 MiB for
 Compatible, 32 MiB for Automatic, and 144 MiB for Manual. Automatic storage has
-16,637 cells; Manual has 132,558 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
+16,801 cells; Manual has 133,854 bits per bank (including LCD timing, BGP and joypad state). Browser resource limits and mobile
 performance remain material constraints. Linux WebKit testing does not certify
 this expanded memory on real iOS devices.
 
@@ -400,13 +400,13 @@ then writes 1B to reverse its shades and reads the register back. VRAM stays
 unchanged. Compatible mode stops with E4; Automatic, Manual and Streaming finish
 with 1B. Register writes survive bank copying, pause and offline conversion.
 Original tests check all 256 palettes × four IDs, CPU reads/writes, CB operations,
-reset and atomic traps at FF46/FF48. These are register/renderer contracts,
+reset and atomic traps at FF46/FF4A (the latter moved when OBJ palettes were added). These are register/renderer contracts,
 not a whole-ROM or PPU-suite pass.
 
 The viewer reads current committed VRAM/BGP and remains a debugging view even
 with LCDC off. It does not model per-pixel palette sampling, mid-scanline effects,
-LCD blanking, a frame buffer, windows, sprites or OBJ/CGB palettes. The separate
-Background view uses full VRAM, tile maps, scrolling and LCD/BG blanking. FF48/FF49 remain unmapped; LCD timing retains its previous limitations.
+LCD blanking, a frame buffer, windows, sprites or CGB palettes. The separate
+Background view uses full VRAM, tile maps, scrolling and LCD/BG blanking. FF48/FF49 retain OBJ palette bytes as of 0.28; LCD timing retains its previous limitations.
 
 
 ## Full VRAM (build 0.23)
@@ -469,3 +469,12 @@ held-button non-repetition, HALT wakeup, pause/resume, manual source immutabilit
 and an offline uploaded cartridge with reset. Inputs are sampled at continuation
 boundaries. Physical switch timing, SGB signaling and STOP remain unimplemented;
 this does not establish commercial-game compatibility or real-device iOS support.
+
+## OAM and OBJ palettes (0.28.0)
+
+Original fixtures cover direct OAM reads/writes, CB operations, stack and
+instruction fetch, the echo/OAM boundary, atomic failures at FEA0, palette
+readback and pause/fault freezing. Retention tests preserve all 160 distinct
+OAM bytes and both palettes across automatic and manual banks; offline upload
+and native reset cover request-free execution. These are component contracts,
+not DMA, OAM-corruption, sprite or commercial-game compatibility tests.

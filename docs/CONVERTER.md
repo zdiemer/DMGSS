@@ -105,7 +105,7 @@ pause Automatic/Streaming to inspect a stable background.
 - With the default diagnostic reset, PC starts at 0100; CPU registers including SP start at zero. IF reads E0, SC reads 7E and
   TAC reads F8 initially because their unused bits read as one; IE and IME are zero. No boot ROM or
   post-boot state is synthesized. The CPU still supports 243 unprefixed and 256 CB-prefixed instructions, 8 KiB
-  of work RAM, 127 bytes of high RAM and 8 KiB of VRAM (optional background memory view). DI/EI/RETI, software interrupt requests and the HALT bug are supported.
+  of work RAM, 127 bytes of high RAM, 160 bytes of OAM and 8 KiB of VRAM (optional background memory view). DI/EI/RETI, software interrupt requests and the HALT bug are supported.
   The Machine inspector counts T-cycles modulo 65,536; bus timing is approximate and HALT idle
   clocks are excluded from that CPU-work counter. DIV/TIMA/TMA/TAC and timer
   interrupts, including HALT wakeup, are supported at M-cycle boundaries.
@@ -173,3 +173,7 @@ controls. Reset clears the toggle controls along with the machine.
 JOYP implements both selection groups and press-edge interrupts, including HALT
 wakeup. This is batch-sampled input, not physical switch timing, bounce, SGB
 signaling or STOP support. Input support alone does not establish gameplay.
+
+OAM at FE00–FE9F and OBP0/OBP1 at FF48–FF49 now round-trip through CPU accesses
+and retained banks. They are initialized to zero for deterministic startup.
+This does not yet provide DMA, sprite rendering, or LCD-mode access restrictions.

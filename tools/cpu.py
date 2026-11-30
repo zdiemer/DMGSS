@@ -9,11 +9,11 @@ from background import SCY, SCX
 from joypad import JOYP, circuit as joypad_circuit
 
 REGS = ['b', 'c', 'd', 'e', 'h', 'l', None, 'a']
-RAM = [*range(0x8000, 0xA000), *range(0xC000, 0xE000), *range(0xFF80, 0xFFFF)]
+RAM = [*range(0x8000, 0xA000), *range(0xC000, 0xE000), *range(0xFE00, 0xFEA0), *range(0xFF80, 0xFFFF)]
 IF, IE = 0xFF0F, 0xFFFF
-BGP = 0xFF47
+BGP, OBP0, OBP1 = 0xFF47, 0xFF48, 0xFF49
 NATIVE_SUPPORT = '(width:if(style(--x:1):1px;else:2px))'
-MEMORY = [*RAM, IF, IE, DIV, TIMA, TMA, TAC, SB, SC, *LCD_REGISTERS, BGP, SCY, SCX, JOYP]
+MEMORY = [*RAM, IF, IE, DIV, TIMA, TMA, TAC, SB, SC, *LCD_REGISTERS, BGP, OBP0, OBP1, SCY, SCX, JOYP]
 
 
 def choose_native(key, values, default):
@@ -475,7 +475,7 @@ def machine(rom, storage, arithmetic=False, work_words=WORDS, video_words=VIDEO_
     css += storage(states)
     pending = ' + '.join(f'mod(round(down,var(--m{IF}) / {1<<bit}),2) * mod(round(down,var(--m{IE}) / {1<<bit}),2)' for bit in range(5))
     css += '\n.machine{--resume:calc(min(1,' + pending + f' + mod(round(down,var(--m{TAC}) / 4),2) + var(--timer-reload) + round(down,var(--m{SC}) / 128) * mod(var(--m{SC}),2) + round(down,var(--m{LCDC}) / 128)));}}\n'
-    for name in ['pc', 'a', 'b', 'f', 'sp', 'ticks', 'tcycles', *[f'm{i}' for i in (DIV,TIMA,TMA,TAC,SB,SC,*LCD_REGISTERS,BGP,SCY,SCX,JOYP)]]:
+    for name in ['pc', 'a', 'b', 'f', 'sp', 'ticks', 'tcycles', *[f'm{i}' for i in (DIV,TIMA,TMA,TAC,SB,SC,*LCD_REGISTERS,BGP,OBP0,OBP1,SCY,SCX,JOYP,0xFE00,0xFE9F)]]:
         css += f'.register-{name}::after {{counter-reset:value var(--{name});content:counter(value);}}\n'
     for pair in ('bc', 'de', 'hl'):
         css += f'.register-{pair}::after {{counter-reset:value calc(var(--{pair[0]}) * 256 + var(--{pair[1]}));content:counter(value);}}\n'

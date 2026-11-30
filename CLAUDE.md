@@ -121,7 +121,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 
 - Work RAM is the full 8 KiB at C000–DFFF; E000–FDFF mirrors C000–DDFF.
   Canonicalize all five fetch/data bus lanes independently. PC, SP and pointers
-  remain logical; DE00–DFFF has no echo. FE00/OAM is still unsupported.
+  remain logical; DE00–DFFF has no echo. OAM occupies FE00–FE9F; FEA0–FEFF remains unsupported.
   CPU storage uses 4,096 exact little-endian words. Keep byte semantics and atomic
   two-lane validation, including DFFF/E000 and FDFF/FE00 boundaries.
 - Bounded stages decode on pipeline-read and commit on pipeline-execute. WRAM/VRAM
@@ -129,7 +129,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
   preserve upstream expectations and separate full-map retention tests.
-- Automatic mode has 16,637 scroll cells and grouped, non-inheriting raw timeline
+- Automatic mode has 16,801 scroll cells and grouped, non-inheriting raw timeline
   readers. Disable snapping on the source bank and whenever copying is disabled.
   WRAM/VRAM offset zero means never activated; 1..65,536 encode the word relative
   to its initial value. Once either bank activates a word, never hide its cells
@@ -140,7 +140,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   separate; peripheral fields are never paired.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
-  immutability during every bit save, and the 132,558-bit complete-bank check.
+  immutability during every bit save, and the 133,854-bit complete-bank check.
   Avoid inheriting unevaluated bit sums or thousands of raw animation values.
 - Browser memory is a release constraint: run full-map probes in an isolated
   browser process/container with a hard memory limit, not beside the workspace
@@ -202,7 +202,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   initialize their own palette. Decode VRAM color IDs before mapping BGP shades;
   background ID 0 is opaque. Preserve palette state through every bank and
   atomic traps. The tile viewer shows committed memory independently of LCDC,
-  not scanline output. OBJ/CGB palettes and mid-scanline effects remain absent.
+  not scanline output. OBJ palettes retain bytes; OBJ rendering, CGB palettes and mid-scanline effects remain absent.
 
 - VRAM retains all 8 KiB at 8000–9FFF as 4,096 additional words, with byte
   fetch/data semantics and atomic two-lane validation. It has no echo alias.
@@ -256,3 +256,12 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   every changed bit. Compatible mode has JOYP semantics but no live controls.
   Keep the batch latency and toggle behavior explicit; no switch bounce, SGB
   packets, STOP wake or physical input timing is claimed.
+
+- OAM is 160 ordinary bytes at FE00–FE9F, with no echo alias. CPU fetch,
+  byte/word and stack accesses obey the same atomic validation contract as RAM.
+  FDFF/FE00 is now a valid cross-region word; FE9F/FEA0 remains an atomic trap.
+  Automatic pairs OAM bytes into 80 ordinary scroll words. Retain all bytes and
+  OBP0/OBP1 through every bank. Palette registers retain all eight bits; sprite
+  color zero will be transparent when rendering is implemented. OAM and OBJ
+  palettes start at deterministic zero, not a claim about physical boot values.
+  OAM DMA, mode-based bus restrictions, OAM corruption and sprites remain absent.

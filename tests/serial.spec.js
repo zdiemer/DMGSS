@@ -7,7 +7,9 @@ const final={ticks:5,tcycles:68,pc:262,a:165,b:1,sp:65534,halted:1,fault:0,m6528
 for(const mode of ['automatic','checkpoint','portable','streaming'])test(`serial completion, output rollover and IRQ in ${mode}`,async({page},info)=>{
   test.skip(mode==='streaming'&&info.project.name==='webkit-mobile','Streaming requires Chromium');
   // Full log eviction changes many native bits; keep each bit progress-bounded.
-  test.setTimeout(mode==='checkpoint'?1200000:60000);
+  // Automatic CI reached the final post-screenshot retention read after 60s.
+  // Match the full-map document budget; the CPU progress bound stays 45s below.
+  test.setTimeout(mode==='checkpoint'?1200000:mode==='automatic'?120000:60000);
   const prefix=mode==='streaming'?'':`/${mode}`;
   await page.goto(`${prefix}/tests/serial-boundary/`);
   await page.locator('.power-switch').click();
@@ -20,7 +22,7 @@ for(const mode of ['automatic','checkpoint','portable','streaming'])test(`serial
     while(true){
       const copy=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
       if(!copy['copy-remaining'])break;
-      expect(saved++).toBeLessThan(132558);
+      expect(saved++).toBeLessThan(133854);
       await page.locator(`.bank${1-copy['bank-phase']}.copy-${copy['copy-index']}`).click();
       await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(copy['copy-remaining']-1);
       expect(await read(page,Object.keys(before))).toEqual(before);
@@ -88,7 +90,7 @@ test('manual checkpoint retains a partial serial byte and sub-bit phase',async({
   while(true){
     const copy=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
     if(!copy['copy-remaining'])break;
-    expect(saves++).toBeLessThan(132558);
+    expect(saves++).toBeLessThan(133854);
     await page.locator(`.bank${1-copy['bank-phase']}.copy-${copy['copy-index']}`).click();
     await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(copy['copy-remaining']-1);
     expect(await read(page,Object.keys(before))).toEqual(before);

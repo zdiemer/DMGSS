@@ -102,7 +102,7 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   retained through all modes and reset; RAM/VRAM and internal phases remain
   explicit approximations.
 - Joypad: native toggle controls, retained batch input, FF00 selection and falling-edge
-  interrupt requests including HALT wakeup. Next: remaining I/O, OAM and DMA.
+  interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; next: DMA and remaining I/O.
 - Add window/sprites and a continuously useful display, then address CPU/display
   throughput. The current paused memory view and slow full-bank copies are not
   a playable-game result.

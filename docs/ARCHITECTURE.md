@@ -105,8 +105,8 @@ validation of the new checkpoint mode below.
 ## Manual checkpoints (build 05)
 
 `/checkpoint/` feeds the same 128-stage arithmetic CPU from one of two reusable
-native HTML checkbox banks. Each bank stores 132,558 bits, including CPU registers,
-bookkeeping, peripheral state and 16,511 bytes of RAM/VRAM/HRAM. A commit checkbox selects the source bank.
+native HTML checkbox banks. Each bank stores 133,854 bits, including CPU registers,
+bookkeeping, peripheral state and 16,671 bytes of RAM/VRAM/OAM/HRAM. A commit checkbox selects the source bank.
 No DOM nodes are appended: every run uses the same inputs and CPU stages.
 
 Groups of native inputs precede their matching readers. Local sibling selectors
@@ -132,7 +132,7 @@ without raising the stage budget or precomputing a ROM execution trace.
 
 This is not automatic state capture: one tap/key activation is needed per
 changed bit, plus commit. The counter demo usually takes a few saves per batch;
-a program rewriting most of memory can require up to 132,558. Visually hidden storage
+a program rewriting most of memory can require up to 133,854. Visually hidden storage
 inputs hold their native checked state.
 There is no disk persistence. Reset/reload restores both banks to their defaults;
 pause keeps a partial copy and displays the last committed source state.
@@ -160,8 +160,8 @@ using touch input; current WebKit and Chromium receive the full regression suite
 with CSS scroll snapping and scroll-driven animations. No click sequence, script,
 server request or precomputed ROM trace clocks the machine after Run.
 
-There are two banks of 8,318 scroll cells plus one commit cell (16,637 total),
-covering 8,378 CPU, memory and peripheral fields. Adjacent physical RAM bytes
+There are two banks of 8,400 scroll cells plus one commit cell (16,801 total),
+covering 8,543 CPU, memory and peripheral fields. Adjacent physical RAM bytes
 share one 16-bit cell; CPU reads and writes remain byte-addressed. Each cell's native vertical scroll offset stores an integer. A marker
 is positioned at the desired value in pixels; mandatory scroll snapping moves
 the offset to it after layout. A named scroll timeline reads the offset into a
@@ -636,11 +636,11 @@ are a storage footprint improvement, not a game-speed claim or extra RAM.
 ## Full work RAM (0.19.0)
 
 The complete C000–DFFF range is writable and executable. E000–FDFF aliases
-C000–DDFF; DE00–DFFF has no echo. OAM at FE00 remains unsupported. CPU memory
+C000–DDFF; DE00–DFFF has no echo. OAM was added separately in 0.28. CPU memory
 state now uses 4,096 little-endian 16-bit WRAM words, retaining byte bus semantics.
 A two-byte write computes both deltas from old state, validates both lanes, and
 updates one or two physical words atomically. DFFF/E000 crosses to physical C000;
-FDFF/FE00 still traps without writing either lane.
+FDFF/FE00 became a valid cross-region word when OAM was added in 0.28.
 
 Bounded stages decode on the read element and commit on its execute child.
 Writes select each bus lane's addressed 256-byte page before updating its words.
@@ -765,7 +765,7 @@ Both use the page-first decoder and the same 256 typed write slots. Two-byte
 accesses validate both addresses before either lane commits, including the
 9FFF/A000 boundary. Only the first tile's 16 bytes are decoded for the viewer.
 
-Automatic mode has 16,637 cells, with 64 words per reader. Packed WRAM/VRAM
+Automatic mode has 16,801 cells, with 64 words per reader. Packed WRAM/VRAM
 reserve offset zero for a cell that has never activated. Offsets 1..65,536
 encode one plus the word's difference from its initial value modulo 65,536.
 Once either bank has a nonzero offset, both cells remain laid out permanently,
@@ -778,7 +778,7 @@ active; no extra cells or inherited fields are needed. The copy target preserves
 activation, and readiness checks the complete encoded offset before committing.
 Regression tests leave execution unobserved for two minutes before checking
 rewritten RAM and post-HALT retention with both zero and nonzero initial words.
-Manual mode has 132,558 bits per bank (265,126 inputs including power/commit and eight joypad controls).
+Manual mode has 133,854 bits per bank (267,718 inputs including power/commit and eight joypad controls).
 Reader groups of 64 and comparison groups of 256 keep the complete document
 below the browser's nesting limit. Readers seed next-state fields directly without retaining a second source alias
 for every word. Bank phase is non-inheriting; the named checkpoint-bank ancestor
@@ -857,3 +857,25 @@ source immutability. This is a sampled digital model: switch bounce, settling,
 SGB packets, STOP wake and sub-instruction input timing remain unimplemented.
 References: [JOYP](https://gbdev.io/pandocs/Joypad_Input.html) and
 [interrupt sources](https://gbdev.io/pandocs/Interrupt_Sources.html).
+
+## Object attribute memory and palettes (build 0.28)
+
+The CPU maps all 160 OAM bytes at FE00–FE9F and OBJ palette registers OBP0/OBP1
+at FF48–FF49. The same generic fetch, data, stack and CB paths access OAM.
+Echo RAM ends at FDFF: a word crossing FDFF/FE00 now spans two independent
+regions. FE9F/FEA0 still fails atomically because FEA0 is unsupported.
+
+Automatic storage pairs OAM into 80 ordinary 16-bit scroll words; Manual stores
+all 1,280 OAM bits plus both palette bytes. Together with existing state this
+uses 16,801 scroll cells or 133,854 bits per manual bank. CPU byte semantics
+and the complete-bank readiness check are unchanged. The inspector exposes
+both palettes and the first/last OAM bytes.
+
+OAM and OBJ palettes default to zero in both startup profiles. Physical OBJ
+palettes are uninitialized after the DMG boot ROM, so this is a deterministic
+choice. All palette bits round-trip; color index zero will be transparent in
+the future sprite renderer. This milestone does not implement DMA, sprites,
+mode-dependent OAM access, OAM corruption or unusable-memory bus behavior.
+See [OAM](https://gbdev.io/pandocs/OAM.html),
+[palettes](https://gbdev.io/pandocs/Palettes.html) and
+[boot state](https://gbdev.io/pandocs/Power_Up_Sequence.html).
