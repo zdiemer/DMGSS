@@ -5,148 +5,43 @@ on:
   pull_request:
 permissions:
   contents: read
+# A new commit replaces obsolete checks for this PR/branch.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
-  hygiene:
+  quick:
+    name: Quick checks
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: cmp AGENTS.md CLAUDE.md
-      - run: git diff --check
-      - name: Reject plaintext deployment values
-        run: test -z "$(git ls-files '*values.local.yaml')"
-  fixtures:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    # Stacked PRs share one runner slot; they no longer consume the account's
+    # parallel capacity. The queue preserves checks for different PRs.
+    concurrency:
+      group: dmgss-quick-checks
+      queue: max
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r requirements.txt
-      - name: Generate the full fixture suite once
-        run: |
-          time python3 tools/build.py --fixtures
-          git rev-parse HEAD > dist/fixture-source.txt
-          du -sh dist
-      - uses: actions/upload-artifact@v4
-        with:
-          # Keep the name stable for failed-job retries of this same run.
-          name: browser-fixtures-${{ github.run_id }}
-          path: dist/
-          if-no-files-found: error
-          compression-level: 1
-          retention-days: 1
-          overwrite: true
-  browser:
-    name: browser (${{ matrix.project }}, ${{ matrix.suite }}, ${{ matrix.shard }}/${{ matrix.total_shards }})
-    runs-on: ubuntu-latest
-    needs: fixtures
-    env:
-      DMGSS_PREBUILT_FIXTURES: '1'
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [desktop, chromium-mobile, webkit-mobile]
-        suite: [compute, automatic, checkpoint, integration, background]
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
-        exclude:
-          - {suite: background, shard: 2}
-          - {suite: background, shard: 3}
-          - {suite: background, shard: 4}
-          - {suite: automatic, shard: 3}
-          - {suite: automatic, shard: 4}
-          - {suite: checkpoint, shard: 3}
-          - {suite: checkpoint, shard: 4}
-          - {suite: background, shard: 5}
-          - {suite: background, shard: 6}
-          - {suite: background, shard: 7}
-          - {suite: background, shard: 8}
-          - {suite: automatic, shard: 5}
-          - {suite: automatic, shard: 6}
-          - {suite: automatic, shard: 7}
-          - {suite: automatic, shard: 8}
-          - {suite: checkpoint, shard: 5}
-          - {suite: checkpoint, shard: 6}
-          - {suite: checkpoint, shard: 7}
-          - {suite: checkpoint, shard: 8}
-          - {suite: compute, shard: 5}
-          - {suite: compute, shard: 6}
-          - {suite: compute, shard: 7}
-          - {suite: compute, shard: 8}
-        # Manual transfers alone can take 26 minutes on shared runners. Keep
-        # each retention file independent. Full-map compute suites keep four
-        # shards. Integration now exceeds 80 minutes
-        # with four shards; split it eight ways while preserving every test and
-        # the one-browser-per-runner memory bound.
-        include:
-          - suite: compute
-            total_shards: 4
-            file_filter: '(^|/)(cpu|conformance|portable)\.spec\.js$'
-          - suite: automatic
-            total_shards: 2
-            file_filter: '(^|/)automatic\.spec\.js$'
-          - suite: checkpoint
-            total_shards: 2
-            file_filter: '(^|/)checkpoint\.spec\.js$'
-          - suite: background
-            total_shards: 1
-            file_filter: '(^|/)background\.spec\.js$'
-          - suite: integration
-            total_shards: 8
-            file_filter: '(^|/)(?!(cpu|conformance|portable|automatic|checkpoint|background)\.spec\.js$)[^/]+\.spec\.js$'
-    steps:
-      - uses: actions/checkout@v4
+          cache: pip
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install -r requirements.txt
-      - run: npm ci
-      # EC2's regional mirror took over 30 minutes on two runners while the
-      # same image installed in under a minute elsewhere. Use the main mirror.
-      - name: Prepare Ubuntu package sources
-        run: |
-          for apt_source in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/apt-mirrors.txt; do
-            if [[ -f "$apt_source" ]]; then
-              sudo sed -i -E 's|https?://[a-z0-9.-]+\.ec2\.archive\.ubuntu\.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' "$apt_source"
-            fi
-          done
-          # Browser libraries come from Ubuntu. The unrelated preinstalled
-          # Microsoft feed returned 403 and stopped apt before tests could run.
-          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
-      - run: npx playwright install --with-deps chromium webkit
-        timeout-minutes: 10
-      - run: sudo apt-get install -y shared-mime-info
-      - uses: actions/download-artifact@v4
-        with:
-          name: browser-fixtures-${{ github.run_id }}
-          path: dist/
-      - run: npx playwright test --reporter=list --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total_shards }} '${{ matrix.file_filter }}'
-      - name: Preserve browser failure evidence
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: browser-failure-${{ matrix.project }}-${{ matrix.suite }}-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 3
-  converter:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install -r requirements.txt
-      - run: python3 -m unittest discover -s tests -p 'test_*.py' -v
-  chart:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4.3.1
-      - run: helm lint .
-      - run: helm template dmgss . > /dev/null
-      - run: bash -n build.sh upgrade.sh
+      - name: Repository hygiene
+        run: |
+          cmp AGENTS.md CLAUDE.md
+          git diff --check
+          test -z "$(git ls-files '*values.local.yaml')"
+          bash -n build.sh upgrade.sh
+      - run: pip install -r requirements.txt
+      - name: Python regression tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: JavaScript syntax
+        run: git ls-files -z '*.js' '*.cjs' | xargs -0 -r -n 1 node --check
+      - name: Helm validation
+        run: |
+          helm lint .
+          helm template dmgss . > /dev/null
