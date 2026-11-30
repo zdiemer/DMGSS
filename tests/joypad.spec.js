@@ -47,14 +47,21 @@ for(const mode of ['automatic','streaming'])test(`native joypad buttons wake HAL
 });
 async function save(page,expected){
   let count=0;
+  const copyKeys=['copy-index','copy-remaining','bank-phase'];
+  let before=await read(page,copyKeys,'.checkpoint-select');
   while(true){
-    const before=await read(page,['copy-index','copy-remaining','bank-phase'],'.checkpoint-select');
     if(!before['copy-remaining'])break;
     expect(count++).toBeLessThan(256);
     if(count%16===0)console.log(`Saved ${count} joypad checkpoint bits`);
     await page.locator(`.bank${1-before['bank-phase']}.copy-${before['copy-index']}`).click({timeout:30000});
-    await expect.poll(async()=>(await read(page,['copy-remaining'],'.checkpoint-select'))['copy-remaining']).toBe(before['copy-remaining']-1);
+    let after;
+    await expect.poll(async()=>{
+      after=await read(page,copyKeys,'.checkpoint-select');
+      return after['copy-remaining'];
+    }).toBe(before['copy-remaining']-1);
     expect(await read(page,Object.keys(expected))).toEqual(expected);
+    // Reuse this verified selector snapshot; the source check is read-only.
+    before=after;
   }
   // This native commit evaluates a full CPU batch. Shared WebKit CI exceeded
   // 30 seconds after the button became actionable; keep a bounded render budget.
