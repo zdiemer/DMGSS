@@ -83,17 +83,19 @@ test('MBC1 rejected word write preserves bank and stack atomically',async({page}
 
 const fs=require('node:fs');
 for(const [size,file] of [[65536,'rom_512kb'],[131072,'rom_1Mb'],[262144,'rom_2Mb'],[524288,'rom_4Mb'],[1048576,'rom_8Mb'],[2097152,'rom_16Mb']])for(const mode of [0,1])
-test(`MBC1 ${size}-byte bank map matches upstream in mode ${mode}`,async({page})=>{
+// Bound repeated full-page uploads without dropping any raw bank selectors.
+for(const firstBank of [0,32,64,96])
+test(`MBC1 ${size}-byte bank map matches upstream in mode ${mode}, banks ${firstBank}–${firstBank+31}`,async({page})=>{
   test.setTimeout(600000);
   const source=fs.readFileSync(`${__dirname}/vendor/mooneye/mbc1/${file}.s`,'utf8');
   const expected=[...source.matchAll(/^\.db\s+([0-9 ]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/).map(Number));
   expect(expected).toHaveLength(384);
   // Fifteen selections retire 124 instructions including entry/setup/HALT.
   // Every raw 7-bit selector is still compared with the pinned hardware table.
-  for(let start=0;start<128;start+=15){
+  for(let start=firstBank;start<firstBank+32;start+=15){
     const code=[0x3E,mode,0xEA,0,0x60];
     const values={halted:1,fault:0};
-    for(let i=0;i<Math.min(15,128-start);i++){
+    for(let i=0;i<Math.min(15,firstBank+32-start);i++){
       const bank=start+i;
       code.push(0x3E,bank>>5,0xEA,0,0x40,0x3E,bank&31,0xEA,0,0x20,
         0xFA,0,0,0xEA,i*2,0xC0,0xFA,0,0x40,0xEA,i*2+1,0xC0);
