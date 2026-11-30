@@ -103,7 +103,7 @@ Use a user-provided cartridge for the final check; do not commit commercial ROMs
   retained through all modes and reset; RAM/VRAM and internal phases remain
   explicit approximations.
 - Joypad: native toggle controls, retained batch input, FF00 selection and falling-edge
-  interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; next: DMA and remaining I/O.
+  interrupt requests including HALT wakeup. OAM and OBJ palettes now retain state; FEA0–FEFF uses the unblocked DMG unused-bus behavior. Next: DMA and remaining I/O.
 - Reduce RAM propagation work by inheriting unchanged pages through CPU stages;
   retain full memory semantics and both browser decoders.
 - Add window/sprites and a continuously useful display, then address CPU/display
@@ -116,11 +116,14 @@ Current cartridge-RAM validation uses full nonzero 8/32 KiB fixtures, including
 rewrites to zero and post-HALT retention. The 32 KiB Automatic fixture passes
 Chromium and Linux WebKit after splitting readiness expressions and shortening
 the CPU pipeline. WebKit peaked at 8.14 GiB under a 10 GiB container limit; the
-same case exceeds 6 GiB. These costs remain a practical compatibility problem.
+same case exceeds 6 GiB. The Chromium Manual sequence from 8 KiB to 32 KiB also
+exceeded a 6 GiB cap; it passed under 10 GiB with a 6.59 GiB peak. These costs
+remain a practical compatibility problem.
 
 The official freely distributed **Tobu Tobu Girl** cartridge has been accepted
 through normal ZIP upload with the optional DMG startup profile. A CSS-only
-probe retired 14,848 instructions without trapping, still in startup RAM
-clearing. No title screen, gameplay or complete boot is verified. This diagnostic
-used the original three-element pipeline; its instruction rate is not evidence
-for the newer pipeline. A user-supplied game still needs its own end-to-end check.
+probe of the cartridge-RAM candidate retired 24,651 instructions and then
+showed a CPU trap. This was before the unused-bus change; the instruction count
+is consistent with the startup's first FEFF write after clearing work RAM.
+No complete boot, title screen or gameplay is verified. A fresh probe with the
+unused-bus change is running; a user-supplied game still needs its own check.

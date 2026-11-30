@@ -471,7 +471,7 @@ this does not establish commercial-game compatibility or real-device iOS support
 ## OAM and OBJ palettes (0.28.0)
 
 Original fixtures cover direct OAM reads/writes, CB operations, stack and
-instruction fetch, the echo/OAM boundary, atomic failures at FEA0, palette
+instruction fetch, the echo/OAM boundary, mixed OAM/unused-bus word transfers, palette
 readback and pause/fault freezing. Retention tests preserve all 160 distinct
 OAM bytes and both palettes across automatic and manual banks; offline upload
 and native reset cover request-free execution. These are component contracts,
@@ -499,3 +499,13 @@ continuation under a 10 GiB container cap. Measured peaks were 8.14 GiB and
 9.76 GiB respectively, with no cgroup OOM events. Automatic exceeded a 6 GiB
 cap. These are synthetic retention checks, not device-memory requirements for
 every cartridge, and do not certify phone or game compatibility.
+
+
+### Unused memory bus
+
+FEA0–FEFF reads zero and discards writes, including CPU instruction fetch and
+word/stack accesses across the OAM edge. It does not retain RAM or mirror OAM.
+This is the unblocked DMG behavior from
+[Pan Docs](https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range); the current
+experiment does not block OAM by LCD mode or emulate OAM corruption. CGB
+revision-specific values remain unsupported. Other unsupported I/O still traps.

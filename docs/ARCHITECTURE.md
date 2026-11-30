@@ -868,7 +868,7 @@ References: [JOYP](https://gbdev.io/pandocs/Joypad_Input.html) and
 The CPU maps all 160 OAM bytes at FE00–FE9F and OBJ palette registers OBP0/OBP1
 at FF48–FF49. The same generic fetch, data, stack and CB paths access OAM.
 Echo RAM ends at FDFF: a word crossing FDFF/FE00 now spans two independent
-regions. FE9F/FEA0 still fails atomically because FEA0 is unsupported.
+regions. FE9F/FEA0 now commits its OAM byte while discarding the unused byte.
 
 Automatic storage pairs OAM into 80 ordinary 16-bit scroll words; Manual stores
 all 1,280 OAM bits plus both palette bytes. Together with existing state this
@@ -880,7 +880,7 @@ OAM and OBJ palettes default to zero in both startup profiles. Physical OBJ
 palettes are uninitialized after the DMG boot ROM, so this is a deterministic
 choice. All palette bits round-trip; color index zero will be transparent in
 the future sprite renderer. This milestone does not implement DMA, sprites,
-mode-dependent OAM access, OAM corruption or unusable-memory bus behavior.
+mode-dependent OAM access, OAM corruption or revision-dependent unused-memory bus behavior.
 See [OAM](https://gbdev.io/pandocs/OAM.html),
 [palettes](https://gbdev.io/pandocs/Palettes.html) and
 [boot state](https://gbdev.io/pandocs/Power_Up_Sequence.html).
@@ -980,3 +980,21 @@ combining group results. Chromium discarded the former roughly 4 MB single
 declaration for 32 KiB RAM, leaving readiness at zero. Each complete group now
 evaluates to one; its typed slot defaults to zero so rejected expressions cannot
 commit an incomplete bank. RAM activation flags remain part of every comparison.
+
+
+## Unused DMG bus aperture (build 0.33)
+
+FEA0–FEFF is accepted by all five independent CPU bus lanes without adding
+storage. Reads, including opcode/immediate fetches, yield zero; writes retire
+without updating OAM, work RAM or a hidden bank. FE9F/FEA0 and FEFF/FF00 word
+transfers preserve the behavior of each lane. A word touching unsupported I/O
+still fails atomically before either lane changes.
+
+The mapped-address set is separate from retained MEMORY. A small range gate
+selects the constant read value; the same gate applies to paged and arithmetic
+bus reads. This avoids allocating 96 meaningless bytes in every storage mode.
+
+This implements the **unblocked DMG** case described by
+[Pan Docs](https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range), matching the
+current model's always-accessible OAM. LCD-based OAM blocking, its FF reads and
+corruption effects, and the different CGB revision behavior are not implemented.

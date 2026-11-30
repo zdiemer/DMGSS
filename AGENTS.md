@@ -121,7 +121,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 
 - Work RAM is the full 8 KiB at C000–DFFF; E000–FDFF mirrors C000–DDFF.
   Canonicalize all five fetch/data bus lanes independently. PC, SP and pointers
-  remain logical; DE00–DFFF has no echo. OAM occupies FE00–FE9F; FEA0–FEFF remains unsupported.
+  remain logical; DE00–DFFF has no echo. OAM occupies FE00–FE9F; FEA0–FEFF is an unused bus aperture.
   CPU storage uses 4,096 exact little-endian words. Keep byte semantics and atomic
   two-lane validation, including DFFF/E000 and FDFF/FE00 boundaries.
 - Bounded stages decode on pipeline-read; the following element carries both
@@ -267,7 +267,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 
 - OAM is 160 ordinary bytes at FE00–FE9F, with no echo alias. CPU fetch,
   byte/word and stack accesses obey the same atomic validation contract as RAM.
-  FDFF/FE00 is now a valid cross-region word; FE9F/FEA0 remains an atomic trap.
+  FDFF/FE00 and FE9F/FEA0 are valid cross-region words. The latter discards the unused lane.
   Automatic pairs OAM bytes into 80 ordinary scroll words. Retain all bytes and
   OBP0/OBP1 through every bank. Palette registers retain all eight bits; sprite
   color zero will be transparent when rendering is implemented. OAM and OBJ
@@ -318,3 +318,12 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Automatic retention fixture passed Linux WebKit at an 8.14 GiB container peak
   under a 10 GiB cap; fresh 6 GiB attempts failed. This is a resource measurement,
   not iOS certification or a promise that arbitrary games fit in that memory.
+  The Chromium Manual 8-to-32 KiB sequence also exceeded 6 GiB; it passed
+  under a 10 GiB cap with a 6.59 GiB peak. Preserve the page-transition coverage.
+
+- FEA0–FEFF is an unused DMG bus aperture, not RAM. Reads and instruction
+  fetch return zero; writes retire without storage or aliasing. Include the
+  range in bus validity, never MEMORY/state allocation. Preserve independent
+  word lanes at FE9F/FEA0 and FEFF/FF00 and traps at unsupported I/O.
+  This is the unblocked DMG behavior consistent with current always-accessible
+  OAM. Blocked reads, OAM corruption and CGB revision behavior remain absent.

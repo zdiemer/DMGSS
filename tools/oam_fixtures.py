@@ -25,14 +25,21 @@ def cases():
         {'a':90,'h':0xFE,'l':0xA0,'ticks':1,'fault':0})
     add('push-last-pair',[0xC5],{'sp':0xFEA0,'b':0xAB,'c':0xCD},
         {'sp':0xFE9E,'m65182':0xCD,'m65183':0xAB,'ticks':1,'fault':0})
-    add('word-trap',[0x08,0x9F,0xFE],{'sp':0x1234,'m65183':165},
-        {'pc':0xFF80,'sp':0x1234,'m65183':165,'ticks':0,'tcycles':0,'fault':1})
-    add('push-trap',[0xC5],{'sp':0xFEA1,'m65183':165},
-        {'sp':0xFEA1,'m65183':165,'ticks':0,'fault':1})
+    add('word-into-unused',[0x08,0x9F,0xFE],{'sp':0x1234,'m65183':165},
+        {'pc':0xFF83,'sp':0x1234,'m65183':0x34,'ticks':1,'tcycles':20,'fault':0})
+    add('push-across-unused',[0xC5],{'sp':0xFEA1,'b':0x12,'c':0x34,'m65183':165},
+        {'sp':0xFE9F,'m65183':0x34,'ticks':1,'fault':0})
     add('fetch-last-byte',[],{'pc':0xFE9F,'m65183':0x76},
         {'pc':0xFEA0,'halted':1,'ticks':1,'fault':0})
-    add('fetch-trap',[],{'pc':0xFE9F,'m65183':0xCB},
-        {'pc':0xFE9F,'ticks':0,'fault':1})
+    add('fetch-prefix-into-unused',[],{'pc':0xFE9F,'m65183':0xCB},
+        {'pc':0xFEA1,'b':0,'f':128,'ticks':1,'fault':0})
+    for address in (0xFEA0,0xFEFF):
+        add(f'fetch-unused-{address:x}',[],{'pc':address},
+            {'pc':address+1,'ticks':1,'tcycles':4,'fault':0})
+    add('fetch-immediate-into-unused',[],{'pc':0xFE9F,'m65183':0x06,'b':42},
+        {'pc':0xFEA1,'b':0,'ticks':1,'tcycles':8,'fault':0})
+    add('fetch-upper-into-unused',[],{'pc':0xFE9E,'m65182':0x01,'m65183':0x34},
+        {'pc':0xFEA1,'b':0,'c':0x34,'ticks':1,'tcycles':12,'fault':0})
     add('oam-is-not-echo',[0xEA,0,0xFE],{'a':90,'m56832':165},
         {'m56832':165,'m65024':90,'ticks':1,'fault':0})
     for name,seed,run in [('pause',{},0),('fault',{'fault':1},1)]:
