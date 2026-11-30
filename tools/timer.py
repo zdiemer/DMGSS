@@ -24,13 +24,14 @@ def circuit(choose, equals, halt_batching=False):
     }
     if halt_batching:
         # Inactive sources impose no bound below a complete APU frame period.
-        # Stop at every stateful event, even if its interrupt is disabled.
+        # Intermediate TIMA increments are linear while HALTed. Stop at overflow
+        # itself; the following M-cycle still performs the delayed reload/IRQ.
         # With all STAT sources off, intermediate LCD modes have no side effects
         # in this timing-only model; the next LCD event is VBlank entry.
         # Scanline rendering would need its own bound here. Pending IE&IF already
         # clears sleeping; a fresh input edge must first get its ordinary sample.
         expr.update({
-            'halt-timer': 'calc(8192 + var(--timer-on) * (var(--timer-period) - mod(var(--timer-phase),var(--timer-period)) - 8192))',
+            'halt-timer': 'calc(8192 + var(--timer-on) * ((256 - var(--m65285)) * var(--timer-period) - mod(var(--timer-phase),var(--timer-period)) - 8192))',
             'halt-serial': 'calc(8192 + var(--serial-live) * (512 - var(--serial-phase) - 8192))',
             'halt-apu': 'calc(8192 - var(--apu-live) * mod(var(--timer-phase),8192))',
             'halt-visible': 'calc(max(0,min(1,144 - var(--lcd-line))))',
@@ -58,6 +59,11 @@ def circuit(choose, equals, halt_batching=False):
             f'timer-r{i}': f'calc((1 - var(--timer-go{i})) * var(--timer-r{p}) + var(--timer-edge{i}) * (1 - var(--timer-r{p})) * ({equals(f"timer-t{p}",255)}))',
             f'timer-request{i}': f'calc(max(var(--timer-request{p}),var(--timer-go{i}) * var(--timer-r{p})))',
         })
+    if halt_batching:
+        # Only lane 1 executes during an idle hop. It can count multiple edges,
+        # ending at or before overflow. Later lanes keep the ordinary formula:
+        # they either preserve this pending reload or advance one CPU M-cycle.
+        expr['timer-r1'] = 'calc((1 - var(--timer-go1)) * var(--timer-r0) + (1 - var(--timer-r0)) * max(0,min(1,var(--timer-t0) + var(--timer-edge1) - 255)))'
     for addr in (DIV,TIMA,TMA,TAC):
         expr[f'io-hit{addr}'] = f'calc(var(--enabled) * var(--writing) * (({equals("address",addr)}) + var(--word) * ({equals("address2",addr)})))'
         expr[f'io-data{addr}'] = f'calc(({equals("address",addr)}) * var(--write) + var(--word) * ({equals("address2",addr)}) * var(--write2))'

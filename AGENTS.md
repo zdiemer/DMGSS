@@ -92,6 +92,11 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   IME/IE off. With no timer/reload/internal serial transfer/LCD/APU and no pending enabled interrupt, halt is
   quiescent and the experiment stops all clocks. Pause/fault/traps freeze timer
   state. Do not claim STOP/CGB, arbitrary T-phase or general bus-race accuracy.
+- Automatic HALT may combine linear TIMA increments, ending at overflow or an
+  earlier peripheral/input boundary. Keep overflow (TIMA=0) separate from the
+  following M-cycle reload/IRQ; never skip awake CPU instructions or pending
+  reloads. Only lane 1 can aggregate edges; preserve the ordinary overflow
+  expression in the other five lanes. Bounded/Manual timing stays unchanged.
 - Keep timer state and the clock-progress latch in the complete-bank handshake.
   Startup detection must recognize timer progress even with zero instructions.
   Manual controls remain usable while HALT is waiting for a timer.
@@ -343,6 +348,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Automatic retention fixture passed Linux WebKit at an 8.14 GiB container peak
   under a 10 GiB cap; fresh 6 GiB attempts failed. This is a resource measurement,
   not iOS certification or a promise that arbitrary games fit in that memory.
+  The Chromium Manual 8-to-32 KiB sequence also exceeded 6 GiB; it passed
+  under a 10 GiB cap with a 6.59 GiB peak. Preserve the page-transition coverage.
   The later 8/32 KiB sequence with APU/DMA and gated storage approached the
   10 GiB cap without an OOM kill; leave headroom for page transitions.
 
