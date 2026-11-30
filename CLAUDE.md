@@ -124,7 +124,8 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   remain logical; DE00–DFFF has no echo. OAM occupies FE00–FE9F; FEA0–FEFF remains unsupported.
   CPU storage uses 4,096 exact little-endian words. Keep byte semantics and atomic
   two-lane validation, including DFFF/E000 and FDFF/FE00 boundaries.
-- Bounded stages decode on pipeline-read and commit on pipeline-execute. WRAM/VRAM
+- Bounded stages decode on pipeline-read, read data on pipeline-data, and
+  commit on pipeline-execute. WRAM/VRAM
   writes select a 256-byte page before its words; all other words inherit.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
@@ -150,6 +151,9 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Individual lab cases passed under 4 GiB, but Chromium exceeded that cap when
   opening dense ROMs after the Manual palette lab; the sequence passed under
   6 GiB with a 5.60 GiB peak. Check OOM counters as well as assertions.
+  The Manual High RAM-to-joypad sequence later exceeded 6 GiB in WebKit;
+  it passed under a 10 GiB cap with a 6.19 GiB peak. Preserve this transition
+  evidence separately from isolated-page passes and actual iOS coverage.
   Keep document regression budgets and converter tmpfs/worker headroom; those budgets are tests, not upload limits.
 - Keep optional CSS if() RAM reads behind feature detection and the math
   fallback testable. Writes use page queries and 256 local typed result slots
@@ -208,7 +212,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   fetch/data semantics and atomic two-lane validation. It has no echo alias.
   A000 cartridge RAM remains unmapped; VRAM is currently accessible regardless
   of LCD mode. Do not claim mode-3 restrictions or PPU rendering.
-- Keep automatic readers to 64 words and manual readers/comparisons to 64/256
+- Keep automatic readers to 128 words and manual readers/comparisons to 128/512
   words so full-state pages remain below browser DOM-depth limits. Manual input
   selectors use the named checkpoint-bank ancestor for bank phase; chunk each
   table into at most 65,536 selectors per sheet. Preserve unique reader classes
@@ -272,3 +276,14 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Use work_memory.seed_property for fixed fixture/bank seeds. Keep both write
   lanes independent and verify nonzero seeds, cross-page words, source-bank
   immutability and post-HALT retention in both browser engines.
+
+- Paged bus reads query the physical page on an ancestor before selecting one
+  word locally. Fetch pages use the previous execute/seed next-PC and HALT-bug
+  state; data pages use the current decode's independent address lanes. ROM
+  translation uses the old mapper state. Preserve self-modifying code, echo,
+  page crossing and 16-bit wrap. Never encode an execution trace.
+- Keep the decode/data dependency boundary explicit. Address validation, enabled,
+  duration and clocked I/O reads cannot depend on data-phase write values. Only
+  immutable ROM bytes are deduplicated; reuse local ROM result properties rather
+  than one global property per physical page. Test full-map and dense imports
+  separately from compact single-step conformance fixture ROM providers.

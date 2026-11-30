@@ -1,6 +1,6 @@
 /* A bounded combinational pipeline. There is no clock or temporal feedback. */
 body[data-engine="portable"] { --portable-style: 1; }
-.pipeline-read, .pipeline-execute { display: contents; }
+.pipeline-read, .pipeline-data, .pipeline-execute { display: contents; }
 body[data-engine="portable"] .clock,
 body[data-engine="portable"] .machine { animation: none; }
 body[data-engine="portable"] .clock { --run: 0; }

@@ -1,6 +1,6 @@
 /* Native scroll offsets are storage. They must remain laid out, in the viewport,
    and excluded from input; moving them offscreen can suspend WebKit timelines. */
-.pipeline-read, .pipeline-execute { display: contents; }
+.pipeline-read, .pipeline-data, .pipeline-execute { display: contents; }
 .scroll-memory {
   position: fixed; top: 0; left: 0; width: 20px; height: 20px;
   overflow: scroll; scroll-snap-type: y mandatory; scroll-behavior: auto;

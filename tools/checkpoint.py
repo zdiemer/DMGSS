@@ -16,6 +16,12 @@ def width(name):
     return 16 if name.startswith(('wram','vram')) else WIDTHS.get(name,8)
 
 
+def local_word(index):
+    # CPU writes, source readers and comparison nodes are disjoint elements.
+    # Reuse the existing non-inheriting write slots before registering more.
+    return f'write-word-{index // 128}-{index % 128}' if index < 256 else f'diff-target-{index}'
+
+
 def generate(rom, initial=None):
     """Native bit storage, grouped readers and a bounded next-bit selector."""
     initial = pack_initial(initial)
@@ -23,12 +29,14 @@ def generate(rom, initial=None):
     def storage(definitions):
         definitions = {name:(initial.get(name,value),expression) for name,(value,expression) in definitions.items()}
         states.update(definitions)
-        return pipeline_storage(definitions, initialize=False)
-    css = machine(rom,storage,arithmetic=True).replace('\n.machine {','\n.pipeline-read {')
+        return pipeline_storage(definitions, initialize=False, phased=True)
+    css = machine(rom,storage,arithmetic=True,phased=True).replace('\n.machine {','\n.pipeline-read {')
     rules = [css,tile_css(arithmetic=True)]
     names = list(states)
     positions = {name:i for i,name in enumerate(names)}
-    groups = [names[i:i+64] for i in range(0,len(names),64)]
+    # Bound sibling selector walks while retaining the three-stage CPU below
+    # the browser's 512-element nesting limit.
+    groups = [names[i:i+128] for i in range(0,len(names),128)]
     bits = [(name,bit,(states[name][0] >> bit)&1) for name in states for bit in range(width(name))]
     count = len(bits)
     base, offset = {},0
@@ -41,11 +49,9 @@ def generate(rom, initial=None):
     rules.append('#commit:checked ~ .clock,#commit:checked ~ .clock .checkpoint-select {--bank-phase:1} .checkpoint-reader,.checkpoint-seed {display:contents} .copy-page {display:none}')
     # Unregistered raw bits are reset locally. Only active-bank bits affect
     # source readers; inactive-bank bits update the UI without touching CPU state.
-    rules.append('.checkpoint-reader {' + ''.join(f'--bit-{i}:0;' for i in range(1024)) + '}')
-    rules.append('.checkpoint-diff-execute {' + ''.join(f'--diff-bit-{i}:0;' for i in range(4096)) + '}')
+    rules.append('.checkpoint-reader {' + ''.join(f'--bit-{i}:0;' for i in range(2048)) + '}')
+    rules.append('.checkpoint-diff-execute {' + ''.join(f'--diff-bit-{i}:0;' for i in range(8192)) + '}')
     rules.append('.checkpoint-bit {display:none} .checkpoint-bit:target {display:block}')
-    for i in range(64):
-        rules.append(f'@property --source-local-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     opening=[]
     # Keep a unique reader class per group: a shared class makes every reader
     # match the entire bit-rule table before rejecting unrelated siblings.
@@ -64,8 +70,8 @@ def generate(rom, initial=None):
                     checked=' checked' if bits[i][2] else ''
                     opening.append(f'<input class="sr-only checkpoint-bit" type=checkbox id={ident} tabindex=-1 autocomplete=off{checked}>')
                     read_rules[bank].append(f'#{ident}:checked ~ .checkpoint-reader-{g} {{--bit-{local}:1}}')
-                    diff_group=positions[name]//256
-                    diff_local=i-base[names[diff_group*256]]
+                    diff_group=positions[name]//512
+                    diff_local=i-base[names[diff_group*512]]
                     diff_rules[1-bank].append(f'#{ident}:checked ~ .checkpoint-reader-{g} .checkpoint-diff-execute-{diff_group} {{--diff-bit-{diff_local}:1}}')
                     diff_terms.append(f'var(--diff-bit-{diff_local}) * {1<<bit}')
                     terms.append(f'var(--bit-{local}) * {1<<bit}');local+=1
@@ -74,17 +80,18 @@ def generate(rom, initial=None):
         opening.append(f'<div class="checkpoint-reader checkpoint-reader-{g}">')
         for i,name in enumerate(group):
             a,b=bank_words[0][name],bank_words[1][name]
-            bindings.append(f'--source-local-{i}:calc({a});--{seed_property(name)}:var(--source-local-{i});')
+            bindings.append(f'--{local_word(i)}:calc({a});--{seed_property(name)}:var(--{local_word(i)});')
         rules.append(f'.checkpoint-reader-{g} {{'+''.join(bindings)+'}')
     opening.append('<div class="checkpoint-seed">')
     # Readers seed physical RAM directly and register next-state fields. A second
     # source alias per word needlessly survives through the pipeline and UI.
     # Fold the UI comparison in small stages. Reuse local helper names rather
     # than registering a distinct global property for every RAM bit or word.
-    diff_groups = [names[i:i+256] for i in range(0,len(names),256)]
-    for i in range(256):
-        for prefix in ('diff-target','diff-mask'):
-            rules.append(f'@property --{prefix}-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
+    diff_groups = [names[i:i+512] for i in range(0,len(names),512)]
+    for i in range(512):
+        if i >= 256:
+            rules.append(f'@property --{local_word(i)} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
+        rules.append(f'@property --diff-mask-{i} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     for name in ('diff-first','diff-selected'):
         rules.append(f'@property --{name} {{syntax:"<integer>";inherits:false;initial-value:0;}}')
     for name,value in [('diff-count',0),('diff-base',count),('diff-bits',0)]:
@@ -96,8 +103,8 @@ def generate(rom, initial=None):
         diff_open.append(f'<div class="checkpoint-diff-read"><div class="checkpoint-diff-execute checkpoint-diff-execute-{g}">')
         bindings=[]
         for i,name in enumerate(group):
-            bindings.append(f'--diff-target-{i}:calc({inactive[name]});')
-            terms=[f'abs(mod(round(down,var(--{name}) / {1<<bit}),2) - mod(round(down,var(--diff-target-{i}) / {1<<bit}),2)) * {1<<bit}' for bit in range(width(name))]
+            bindings.append(f'--{local_word(i)}:calc({inactive[name]});')
+            terms=[f'abs(mod(round(down,var(--{name}) / {1<<bit}),2) - mod(round(down,var(--{local_word(i)}) / {1<<bit}),2)) * {1<<bit}' for bit in range(width(name))]
             bindings.append(f'--diff-mask-{i}:calc('+' + '.join(terms)+');')
         terms=[f'mod(round(down,var(--diff-mask-{i}) / {1<<bit}),2)' for i,name in enumerate(group) for bit in range(width(name))]
         bindings.append('--diff-count-next:calc(var(--diff-count-old) + '+' + '.join(terms)+');')

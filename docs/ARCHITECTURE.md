@@ -642,7 +642,8 @@ A two-byte write computes both deltas from old state, validates both lanes, and
 updates one or two physical words atomically. DFFF/E000 crosses to physical C000;
 FDFF/FE00 became a valid cross-region word when OAM was added in 0.28.
 
-Bounded stages decode on the read element and commit on its execute child.
+Bounded stages decode on the read element, resolve data on its data child,
+and commit on the following execute child.
 Writes select each bus lane's addressed 256-byte page before updating its words.
 Two sets of 128 local typed result slots materialize old-word plus byte deltas;
 untouched pages inherit. Separate lane slots preserve both pages when a word
@@ -765,7 +766,7 @@ Both use the page-first decoder and the same 256 typed write slots. Two-byte
 accesses validate both addresses before either lane commits, including the
 9FFF/A000 boundary. Only the first tile's 16 bytes are decoded for the viewer.
 
-Automatic mode has 16,801 cells, with 64 words per reader. Packed WRAM/VRAM
+Automatic mode has 16,801 cells, with 128 words per reader. Packed WRAM/VRAM
 reserve offset zero for a cell that has never activated. Offsets 1..65,536
 encode one plus the word's difference from its initial value modulo 65,536.
 Once either bank has a nonzero offset, both cells remain laid out permanently,
@@ -779,7 +780,7 @@ activation, and readiness checks the complete encoded offset before committing.
 Regression tests leave execution unobserved for two minutes before checking
 rewritten RAM and post-HALT retention with both zero and nonzero initial words.
 Manual mode has 133,854 bits per bank (267,718 inputs including power/commit and eight joypad controls).
-Reader groups of 64 and comparison groups of 256 keep the complete document
+Reader groups of 128 and comparison groups of 512 keep the complete document
 below the browser's nesting limit. Readers seed physical RAM and next-register fields without retaining a second source alias
 for every word. Bank phase is non-inheriting; the named checkpoint-bank ancestor
 supplies phase queries; input/copy selector tables are split into bounded stylesheets.
@@ -896,3 +897,37 @@ Automatic and Manual bank readers.
 This changes CSS state propagation, not the CPU instruction set, physical RAM
 capacity, retained-bank encoding or 128-step budget. Browser memory and timing
 still limit practical execution; this alone does not establish playable games.
+
+
+## Paged bus prototype (build 0.30)
+
+Each instruction uses decode, data and execute elements. The decode element
+fetches its opcode and operands; it also computes both data addresses, complete
+access validation and clocked peripheral reads. The data element reads the
+selected pages and calculates dependent ALU results and write-induced peripheral
+changes. Execute commits state. A generation-time dependency closure assigns
+expressions to the data phase and rejects data-dependent address validation.
+
+Fetch-page selectors live on the preceding execute element or initial seed. They
+use next-PC and next-HALT-bug state, canonicalize each echo address independently,
+and translate ROM banks using the next mapper snapshot. Data-page selectors use
+the current decode's old mapper state. A following RAM fetch therefore sees
+writes retired by the previous instruction, including patched immediate bytes.
+
+Each bus lane queries one physical 256-byte page, then selects one of 128 packed
+words. ROM page rules reuse a fixed set of typed local results; registered
+property count no longer grows with ROM size. Repeated ROM pages share rules,
+and pages containing only the ROM's common fill use that mapped default. The
+validity gates still reject unmapped fetches and protect atomic word accesses.
+
+Automatic readers now group 128 words. Manual readers group 128 fields and
+comparison stages group 512, leaving space for the extra CPU element while
+preserving all 128 instructions and the complete retained state. Generated
+current-map pages have maximum nesting depths 395 (Compatible), 464 (Automatic)
+and 498 (Manual); browser parsing and memory limits still need regression
+coverage. Manual groups stay small to bound sibling-selector work on native
+bank switches. Readers and comparison nodes reuse the CPU write calculation
+slots: they occupy disjoint elements, and the typed slots do not inherit. This
+saves 512 global property registrations without changing retained state.
+These changes do not add cartridge RAM, expand accepted mapper types,
+or establish game compatibility.
