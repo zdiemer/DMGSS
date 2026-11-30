@@ -323,6 +323,9 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 - Bound Automatic readiness comparisons in groups. A completed group is one;
   the slot initial value zero must fail closed if CSS rejects an expression.
   Include every retained field and activation flag before committing a bank.
+- Read docs/READER_EXPERIMENTS.md before changing bank readers. Selected-timeline
+  rebinding corrupted input; split readback regressed WebKit memory even when
+  its fallback wrappers were inert. Preserve input and page-transition coverage.
 - Large cartridge RAM has substantial browser costs. The full 32 KiB nonzero
   Automatic retention fixture passed Linux WebKit at an 8.14 GiB container peak
   under a 10 GiB cap; fresh 6 GiB attempts failed. This is a resource measurement,

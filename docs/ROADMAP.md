@@ -229,3 +229,7 @@ WebKit sequence then passed with a 9.18 GiB container peak and no OOM event;
 this does not fix heavy page transitions in the application. The smaller
 upload/reset cases passed in 6 GiB. These are container measurements, not iOS
 certification or evidence of practical mobile gameplay.
+
+The [reader experiments](READER_EXPERIMENTS.md) record rejected attempts to
+reduce Automatic style work. Complete-state Chromium gains did not survive
+WebKit input and page-transition memory checks; the combined readers remain.
