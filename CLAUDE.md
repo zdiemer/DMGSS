@@ -47,7 +47,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   forms validate writability even for no-op results. Truncated prefixes trap.
 - Instruction fetch uses mapped ROM/RAM and validates every required byte.
   FF is RST 38, never a substitute for an unmapped fetch. HRAM ends at FFFE;
-  JOYP FF00, Serial registers FF01–FF02, timer registers FF04–FF07, IF (FF0F), IE (FFFF) and LCDC/STAT/SCY/SCX/LY/LYC plus BGP (FF47) are mapped; other I/O traps.
+  JOYP FF00, Serial registers FF01–FF02, timer registers FF04–FF07, IF (FF0F), IE (FFFF) and LCDC/STAT/SCY/SCX/LY/LYC plus BGP (FF47), WY/WX (FF4A–FF4B) are mapped; other I/O traps.
 - EI takes effect after the following retired instruction; DI cancels the delay,
   RETI enables immediately, and interrupt entry clears IME/delay. Preserve both
   latches and the HALT bug across banks. Pending low IE/IF bits wake HALT even
@@ -123,7 +123,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   Full production state is mandatory in every mode. Single-step conformance
   fixtures retain their declared C000–C03F operand window to bound test cost;
   preserve upstream expectations and separate full-map retention tests.
-- Automatic mode has 16,801 scroll cells and grouped, non-inheriting raw timeline
+- Automatic mode has 16,805 scroll cells and grouped, non-inheriting raw timeline
   readers. Disable snapping on the source bank and whenever copying is disabled.
   WRAM/VRAM offset zero means never activated; 1..65,536 encode the word relative
   to its initial value. Once either bank activates a word, never hide its cells
@@ -134,7 +134,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   separate; peripheral fields are never paired.
 - Manual checkpoints use grouped native bit inputs, local numeric readers and
   a staged difference selector. Keep native pointer/keyboard behavior, source
-  immutability during every bit save, and the 133,854-bit complete-bank check.
+  immutability during every bit save, and the 133,870-bit complete-bank check.
   Avoid inheriting unevaluated bit sums or thousands of raw animation values.
 - Browser memory is a release constraint: run full-map probes in an isolated
   browser process/container with a hard memory limit, not beside the workspace
@@ -219,7 +219,7 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
 - Background view is combinational committed memory, not a scanline capture.
   Keep both maps, signed tile data, SCX/SCY wrap, BGP and LCD/BG blanking covered
   by pixel comparisons. Preserve the typed tile-index calc() query normalization.
-  Window, sprites and raster effects remain unsupported. Converter display
+  The window overlay uses committed WY/WX and LCDC bits 5/6. Sprites and raster effects remain unsupported. Converter display
   selection must survive native reset and work offline without runtime requests.
 - Automatic/Streaming background views render while paused; running shows CPU
   progress. Live background updates during LCD idle exceeded WebKit’s 6 GiB cap.
@@ -316,3 +316,13 @@ never selfhosted's submodule. Keep this file and CLAUDE.md identical.
   word lanes at FE9F/FEA0 and FEFF/FF00 and traps at unsupported I/O.
   This is the unblocked DMG behavior consistent with current always-accessible
   OAM. Blocked reads, OAM corruption and CGB revision behavior remain absent.
+
+- WY/WX (FF4A/FF4B) retain all eight bits, initially zero. Validate both lanes
+  at OBP1/WY and WX/FF4C; the latter still traps atomically. Preserve these
+  registers across every continuation mode, pauses, and native resets.
+- The window memory inspector overlays opaque BGP-mapped tiles at WX-7/WY,
+  using LCDC bit 6 for its map and bit 4 for tile addressing, independent of
+  SCX/SCY. LCDC bits 7, 0 and 5 gate visibility. This is a paused snapshot,
+  not the PPU's window row counter or scanline output. WX=0 fine-scroll and
+  WX=166 monochrome quirks, mid-frame writes and fetch stalls are absent.
+  Do not claim a hardware graphics test pass from snapshot pixel comparisons.

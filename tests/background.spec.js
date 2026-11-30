@@ -86,7 +86,7 @@ for(const mode of ['portable','automatic','checkpoint','streaming'])test(`backgr
   }
   const memory={m65344:145,m65351:228,m39108:1,...Object.fromEntries(Array.from({length:32},(_,i)=>[`m${32768+i}`,i<16?(i%2?0:85):255]))};
   expect(await read(page,Object.keys(memory))).toEqual(memory);
-  expect(await read(page,['bg-map-index'],'.bg-cell:first-child')).toEqual({'bg-map-index':mode==='portable'?0:1023});
+  expect(await read(page,['bg-map-index'],'.bg-view > .bg-cell:first-child')).toEqual({'bg-map-index':mode==='portable'?0:1023});
   expect(requests).toEqual([]);expect(await page.locator('script').count()).toBe(0);
   expect(await page.locator('.cartridges [aria-current=page]').textContent()).toBe('Background');
   if(mode==='automatic'){
@@ -120,7 +120,7 @@ for(const offline of [false,true])test(`converted background runs ${offline?'off
   const expected={ticks:10,pc:277,m65346:255,m65347:255,m65344:137,m65351:228,m36864:255,m36865:255,halted:1,fault:0};
   expect(await read(page,Object.keys(expected))).toEqual(expected);
   expect(await page.locator('.bg-tile-address').first().evaluate(el=>getComputedStyle(el).getPropertyValue('--bg-tile'))).toBe('256');
-  const paints=await page.locator('.bg-paint').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.getPropertyValue('--bg-row0'),s.getPropertyValue('--bg-row7')]}));
+  const paints=await page.locator('.bg-view > .bg-cell .bg-paint').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.getPropertyValue('--bg-row0'),s.getPropertyValue('--bg-row7')]}));
   expect(paints).toEqual(Array.from({length:399},()=>['65535','0']));
   expect(requests).toEqual([]);expect(await page.locator('script,.passed').count()).toBe(0);
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('.reset').click()]);
