@@ -10,7 +10,7 @@ for (const [file, hash] of Object.entries(manifest.files)) {
 const selected = process.argv.slice(3);
 if (selected.some(name => !manifest.cases.some(f => f.name === name))) throw Error('Unknown fixture selection');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-const stages = ['pc','opcode','bus-address','bus-address2','ram-bus-address-word','ram-bus-address2-word','read','read2','ram-write-low','ram-write-high','enabled','writing','word'];
+const stages = ['pc','pc1','pc2','opcode','raw-opcode','imm','upper','bus-pc','bus-pc1','bus-pc2','ram-bus-pc-word','ram-bus-pc1-word','ram-bus-pc2-word','bus-address','bus-address2','ram-bus-address-word','ram-bus-address2-word','read','read2','ram-write-low','ram-write-high','enabled','writing','word'];
 async function snapshot(page, fields) {
   return page.evaluate(({fields, stages}) => {
     const read = (el, names) => {
@@ -64,15 +64,16 @@ async function snapshot(page, fields) {
           }
           for (let stage=0; stage<manifest.steps; stage++) {
             for (const field of stages) {
-              result.stageChecks++;
               const actual = samples.anchor[sample].stages[stage][field], expected = samples.reference[sample].stages[stage][field];
               // Packed data words outside RAM are unused and need not agree.
               if (field.startsWith('ram-') && !field.includes('write')) {
-                const address = samples.reference[sample].stages[stage][field.includes('address2') ? 'bus-address2' : 'bus-address'];
+                const lane = field.match(/^ram-bus-(.+)-word$/)[1];
+                const address = samples.reference[sample].stages[stage]['bus-' + lane];
                 if (!(address>=0x8000 && address<0xa000 || address>=0xc000 && address<0xe000 || fixture.ram_size && address>=0xa000 && address<0xc000)) continue;
               }
               // Write results also include unused words for non-RAM accesses.
               if (field.startsWith('ram-write')) continue;
+              result.stageChecks++;
               if (actual !== expected) result.failures.push({sample,stage,field,actual,expected});
             }
           }
